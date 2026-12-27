@@ -7,7 +7,10 @@ use adam_treasury_sdk::{Classify, Client, ErrorClass, IdempotencyKey};
 
 use std::time::{Duration, Instant};
 
-use crate::support::{Deployment, EUR, Extra, now, text};
+use serde::Deserialize;
+use serde_json::json;
+
+use crate::support::{Deployment, EUR, Extra, Who, now, text};
 
 const OWNER: &str = "tenant-sdk-1";
 
@@ -105,4 +108,128 @@ async fn the_sdk_opens_books_credit_records_usage_and_reads_the_balance() {
     let anonymous = Client::new(base).unwrap();
     let refused = anonymous.get_balance(&balance).await.unwrap_err();
     assert_eq!(refused.status(), Some(401), "{refused}");
+}
+
+/// `grantCredit`'s answer as an SDK of 0.19.0 or older reads it: the transaction and the amounts as plain text.
+#[derive(Deserialize)]
+#[allow(non_snake_case)]
+struct OldCreditBooked {
+    accountId: String,
+    transaction: String,
+    replayed: bool,
+    repaidMicros: String,
+    debtAddedMicros: String,
+}
+
+/// The largest and the most negative amount, and one a float would round, book and read back exactly, for a caller that
+/// reads the answers as text (every SDK before the typed ids) and for one that reads the types.
+#[tokio::test(flavor = "multi_thread")]
+async fn the_ends_of_the_range_are_exact_for_old_and_new_callers() {
+    let Some(deployment) = Deployment::start(1, &Extra::default()).await else {
+        return;
+    };
+    let d = &deployment;
+    let operator = Client::new(&d.services[0].base).unwrap();
+    operator.set_token(d.issuer.token("ops-console", &["operator"]));
+
+    for (at, micros) in [
+        i64::MAX,
+        -i64::MAX,
+        9_007_199_254_740_993,
+        -9_007_199_254_740_993,
+        -1,
+    ]
+    .into_iter()
+    .enumerate()
+    {
+        let owner = format!("tenant-range-{at}");
+        d.write(
+            "openAccount",
+            Who::Operator,
+            json!({"accountId": format!("acct-range-{at}"), "owner": owner, "currency": EUR, "label": "main"}),
+        )
+        .await
+        .ok();
+        let grant = json!({"creditId": format!("range-{at}"), "source": "adjustment", "owner": owner,
+                           "currency": EUR, "label": "main", "amountMicros": micros.to_string()});
+        let debt = if micros < 0 { -micros } else { 0 };
+
+        // As text, then typed: the second is the ledger's replay, which answers the first one's transaction.
+        let first = d
+            .write("grantCredit", Who::Operator, grant.clone())
+            .await
+            .ok();
+        let old: OldCreditBooked = serde_json::from_value(first.body).unwrap();
+        assert_eq!(old.accountId, format!("acct-range-{at}"));
+        assert!(!old.replayed);
+        assert_eq!(
+            (old.repaidMicros, old.debtAddedMicros),
+            ("0".to_owned(), debt.to_string())
+        );
+        let new = operator
+            .grant_credit(
+                &procedures::grant_credit::Args {
+                    args: serde_json::from_value(grant).unwrap(),
+                },
+                &key(&format!("range-typed-{at}")),
+            )
+            .await
+            .unwrap();
+        assert!(new.replayed);
+        assert_eq!(new.transaction.to_string(), old.transaction);
+
+        // The balance, both ways.
+        let asked = json!({"owner": owner, "currency": EUR});
+        let read = d
+            .read("getBalance", Who::Operator, asked.clone())
+            .await
+            .ok();
+        assert_eq!(
+            read.body[0]["netMicros"],
+            micros.to_string(),
+            "{}",
+            read.text
+        );
+        assert_eq!(
+            read.body[0]["debtMicros"],
+            debt.to_string(),
+            "{}",
+            read.text
+        );
+        let rows = operator
+            .get_balance(&procedures::get_balance::Args {
+                args: serde_json::from_value(asked).unwrap(),
+            })
+            .await
+            .unwrap();
+        assert_eq!(
+            (i64::from(rows[0].netMicros), i64::from(rows[0].debtMicros)),
+            (micros, debt)
+        );
+    }
+
+    // Outside the range, or a JSON number, which may already be rounded: refused, never cut.
+    for (at, amount) in [
+        json!(i64::MIN.to_string()),
+        json!("9223372036854775808"),
+        json!(9_007_199_254_740_993_i64),
+        json!("1.5"),
+    ]
+    .into_iter()
+    .enumerate()
+    {
+        let refused = d
+            .write(
+                "grantCredit",
+                Who::Operator,
+                json!({"creditId": format!("range-bad-{at}"), "source": "adjustment", "owner": "tenant-range-0",
+                       "currency": EUR, "label": "main", "amountMicros": amount}),
+            )
+            .await;
+        assert!(
+            (400..500).contains(&refused.status),
+            "{amount}: {}",
+            refused.text
+        );
+    }
 }
