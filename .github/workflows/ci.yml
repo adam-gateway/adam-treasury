@@ -4,12 +4,15 @@ on:
   push:
     branches: [main]
   pull_request:
+    types: [opened, synchronize, reopened, closed]
 
 permissions:
   contents: read
 
+# A pull request's group is its number, not its ref: once merged, `github.ref` is main. The run its closing starts skips every job
+# and takes the group, so GitHub cancels what is still queued or running at once, with no runner.
 concurrency:
-  group: ci-${{ github.ref }}
+  group: ci-${{ github.event.pull_request.number || github.ref }}
   cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 env:
@@ -24,6 +27,7 @@ jobs:
   # `.github/`, runs every area.
   changes:
     name: What changed
+    if: github.event.action != 'closed'
     runs-on: ubuntu-24.04
     timeout-minutes: 5
     outputs:
@@ -50,7 +54,7 @@ jobs:
   fmt:
     name: Format
     needs: changes
-    if: ${{ !cancelled() && needs.changes.outputs.rust != 'false' }}
+    if: ${{ !cancelled() && needs.changes.outputs.rust != 'false' && github.event.action != 'closed' }}
     runs-on: ubuntu-24.04
     timeout-minutes: 10
     steps:
@@ -66,7 +70,7 @@ jobs:
   clippy:
     name: Clippy
     needs: changes
-    if: ${{ !cancelled() && needs.changes.outputs.rust != 'false' }}
+    if: ${{ !cancelled() && needs.changes.outputs.rust != 'false' && github.event.action != 'closed' }}
     runs-on: ubuntu-24.04
     timeout-minutes: 20
     steps:
@@ -83,7 +87,7 @@ jobs:
   test:
     name: Test
     needs: changes
-    if: ${{ !cancelled() && needs.changes.outputs.rust != 'false' }}
+    if: ${{ !cancelled() && needs.changes.outputs.rust != 'false' && github.event.action != 'closed' }}
     runs-on: ubuntu-24.04
     timeout-minutes: 30
     services:
@@ -166,7 +170,7 @@ jobs:
   api-contract:
     name: API contract (CrateStack)
     needs: changes
-    if: ${{ !cancelled() && needs.changes.outputs.contract != 'false' }}
+    if: ${{ !cancelled() && needs.changes.outputs.contract != 'false' && github.event.action != 'closed' }}
     runs-on: ubuntu-24.04
     timeout-minutes: 10
     env:
@@ -200,7 +204,7 @@ jobs:
   dashboards:
     name: Dashboards and alerts are generated (no drift)
     needs: changes
-    if: ${{ !cancelled() && needs.changes.outputs.dashboards != 'false' }}
+    if: ${{ !cancelled() && needs.changes.outputs.dashboards != 'false' && github.event.action != 'closed' }}
     runs-on: ubuntu-24.04
     timeout-minutes: 10
     steps:
@@ -238,7 +242,7 @@ jobs:
   sdk:
     name: SDK (schema copy, publish dry run)
     needs: changes
-    if: ${{ !cancelled() && needs.changes.outputs.contract != 'false' }}
+    if: ${{ !cancelled() && needs.changes.outputs.contract != 'false' && github.event.action != 'closed' }}
     runs-on: ubuntu-24.04
     timeout-minutes: 20
     env:
@@ -269,7 +273,7 @@ jobs:
   docs:
     name: Docs (budget, prose, links)
     needs: changes
-    if: ${{ !cancelled() && needs.changes.outputs.docs != 'false' }}
+    if: ${{ !cancelled() && needs.changes.outputs.docs != 'false' && github.event.action != 'closed' }}
     runs-on: ubuntu-24.04
     timeout-minutes: 10
     steps:
@@ -289,7 +293,7 @@ jobs:
     # The example must not rot: the real service, a vpay stand-in and an identity stand-in, a top-up, a promotion, usage
     # and a refund, every balance asserted. Once as processes against this job's PostgreSQL 19, once in containers
     # (compose.yaml, which builds the service's image and the stand-ins' image).
-    if: ${{ !cancelled() && needs.changes.outputs.rust != 'false' }}
+    if: ${{ !cancelled() && needs.changes.outputs.rust != 'false' && github.event.action != 'closed' }}
     runs-on: ubuntu-24.04
     timeout-minutes: 45
     services:
@@ -328,7 +332,7 @@ jobs:
     # A logical backup of a seeded ledger, restored into a fresh database, must hold the same ledger and the same
     # once-only records (docs/back-up-and-restore-the-database.md). The second run backs up without the data of
     # `ob_entry`, `ob_top_up` and `ob_reversal` and passes only when the check notices each.
-    if: ${{ !cancelled() && needs.changes.outputs.rust != 'false' }}
+    if: ${{ !cancelled() && needs.changes.outputs.rust != 'false' && github.event.action != 'closed' }}
     runs-on: ubuntu-24.04
     timeout-minutes: 30
     env:
@@ -362,7 +366,7 @@ jobs:
     needs: changes
     # The usage benchmark (docs/size-a-deployment.md) still completes: one small scenario against the service, with every
     # event applied and the ledger at zero. It reads no speed: a runner's speed is not a measurement, so nothing can flake.
-    if: ${{ !cancelled() && needs.changes.outputs.rust != 'false' }}
+    if: ${{ !cancelled() && needs.changes.outputs.rust != 'false' && github.event.action != 'closed' }}
     runs-on: ubuntu-24.04
     timeout-minutes: 30
     env:
@@ -402,7 +406,7 @@ jobs:
   deny:
     name: Dependencies (cargo deny)
     needs: changes
-    if: ${{ !cancelled() && needs.changes.outputs.rust != 'false' }}
+    if: ${{ !cancelled() && needs.changes.outputs.rust != 'false' && github.event.action != 'closed' }}
     runs-on: ubuntu-24.04
     timeout-minutes: 15
     steps:
@@ -416,7 +420,7 @@ jobs:
   msrv:
     name: MSRV
     needs: changes
-    if: ${{ !cancelled() && needs.changes.outputs.rust != 'false' }}
+    if: ${{ !cancelled() && needs.changes.outputs.rust != 'false' && github.event.action != 'closed' }}
     runs-on: ubuntu-24.04
     timeout-minutes: 20
     steps:
@@ -441,7 +445,7 @@ jobs:
     # On pull requests; on main, release.yml builds the same stages and pushes. Nothing is pushed here. One job per
     # architecture on a runner of that architecture, as release.yml does: `x86_64-unknown-linux-musl` and
     # `aarch64-unknown-linux-musl` (ADR 0006). Gated on the image area, and fail open like the others.
-    if: ${{ !cancelled() && github.event_name == 'pull_request' && needs.changes.outputs.image != 'false' }}
+    if: ${{ !cancelled() && github.event_name == 'pull_request' && needs.changes.outputs.image != 'false' && github.event.action != 'closed' }}
     runs-on: ${{ matrix.runner }}
     timeout-minutes: 60
     strategy:
@@ -529,7 +533,7 @@ jobs:
   chart:
     name: Helm chart
     needs: changes
-    if: ${{ !cancelled() && needs.changes.outputs.chart != 'false' }}
+    if: ${{ !cancelled() && needs.changes.outputs.chart != 'false' && github.event.action != 'closed' }}
     runs-on: ubuntu-24.04
     timeout-minutes: 10
     env:

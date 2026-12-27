@@ -8,7 +8,17 @@ name: Observability
 on:
   push:
     branches: [main]
+    paths:
+      - "crates/**"
+      - "bin/**"
+      - "e2e/**"
+      - "deploy/**"
+      - "tools/**"
+      - "Cargo.toml"
+      - "Cargo.lock"
+      - ".github/workflows/observability.yml"
   pull_request:
+    types: [opened, synchronize, reopened, closed]
     paths:
       - "crates/**"
       - "bin/**"
@@ -23,8 +33,10 @@ on:
 permissions:
   contents: read
 
+# A pull request's group is its number, not its ref: once merged, `github.ref` is main. The run its closing starts skips every job
+# and takes the group, so GitHub cancels what is still queued or running at once, with no runner.
 concurrency:
-  group: observability-${{ github.ref }}
+  group: observability-${{ github.event.pull_request.number || github.ref }}
   cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 env:
@@ -34,6 +46,7 @@ env:
 jobs:
   stack:
     name: The stack, ${{ matrix.leg }} leg (Collector, Prometheus, Grafana)
+    if: github.event.action != 'closed'
     runs-on: ubuntu-24.04
     timeout-minutes: 30
     strategy:
@@ -81,6 +94,7 @@ jobs:
 
   routing:
     name: Alert routing (the shipped Alertmanager example)
+    if: github.event.action != 'closed'
     runs-on: ubuntu-24.04
     timeout-minutes: 10
     env:
