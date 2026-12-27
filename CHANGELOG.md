@@ -1,5 +1,17 @@
 # Changelog
 
+## [0.20.0](https://github.com/vaam-apps/adam-treasury/compare/v0.19.0...v0.20.0) (2026-12-27)
+
+
+### Features
+
+* **api:** ids the ledger makes are Uuid ([#146](https://github.com/vaam-apps/adam-treasury/issues/146)) ([4aa7cf0](https://github.com/vaam-apps/adam-treasury/commit/4aa7cf000da3ed22a241e636d42e40e2b27069f6))
+
+
+### Continuous Integration
+
+* stop a pull request's runs when it closes ([#144](https://github.com/vaam-apps/adam-treasury/issues/144)) ([4e14fc0](https://github.com/vaam-apps/adam-treasury/commit/4e14fc0a6af70fbb2484b70e7f2d9b41b2152dfd))
+
 ## [0.19.0](https://github.com/vaam-apps/adam-treasury/compare/v0.18.1...v0.19.0) (2026-12-26)
 
 
