@@ -89,7 +89,10 @@ pub(crate) async fn receive<
         Err(error) => return answer(refused(&error)),
     };
     match settle_hint(&services.ledger, provider, &hint).await {
-        Ok(settled) => (StatusCode::OK, Json(settlement_of(&settled))).into_response(),
+        Ok(settled) => match settlement_of(&settled) {
+            Ok(settlement) => (StatusCode::OK, Json(settlement)).into_response(),
+            Err(error) => answer(error),
+        },
         // A payment that differs from its top-up is acknowledged, as a payment not settled is: the refusal is final
         // (the ledger marked it, nothing was credited), and an error status would only have the provider send the
         // same webhook again. The operator's `reconcilePayment` answers it as a conflict.

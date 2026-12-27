@@ -454,6 +454,9 @@ procedure listMismatchedTopUps(args: MismatchedTopUpsInput): MismatchedTopUpPage
   @allow(hasRole("operator"))
 
 // ---- Writes: mutation procedures calling the ledger's functions ----
+//
+// An id the ledger itself makes (`transaction`, a price list's `version`) is a `Uuid`: in JSON the same text as a
+// `String`. An id that the caller or the payment provider chooses stays a `String`.
 
 type Done {
   done Boolean
@@ -487,7 +490,7 @@ type CreditInput {
 
 type CreditBooked {
   accountId       String
-  transaction     String
+  transaction     Uuid
   replayed        Boolean
   repaidMicros    BigInt
   debtAddedMicros BigInt
@@ -610,7 +613,7 @@ type PriceListInput {
 }
 
 type PriceListLoaded {
-  version       String
+  version       Uuid
   effectiveFrom DateTime
   contentHash   String
   replayed      Boolean
@@ -649,7 +652,7 @@ type ProviderObject {
 type Settlement {
   outcome     String
   accountId   String?
-  transaction String?
+  transaction Uuid?
   replayed    Boolean
 }
 
@@ -666,7 +669,7 @@ type TopUpResolved {
   outcome     String
   field       String
   accountId   String?
-  transaction String?
+  transaction Uuid?
   replayed    Boolean
 }
 

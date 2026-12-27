@@ -186,7 +186,7 @@
       ],
       "requires_principal": true,
       "unanalysed": [],
-      "contract_digest": "cb9b5018195c451c2a1be264ac2b870dbbb938dd2eeba62ca74c7d11d8feb49f"
+      "contract_digest": "e28e65177c643181848ff4a579ebe1f9524f47f55d192ccc47d0605ed1ad359b"
     },
     {
       "key": "POST /$procs/listCredits",
@@ -228,7 +228,7 @@
       ],
       "requires_principal": true,
       "unanalysed": [],
-      "contract_digest": "7a2017ea53a65b710b03da9bcc56827bafe33c63b1992737a12df35469a9519d"
+      "contract_digest": "353bf1040d49ade5a7074903f2242b9d767bea79f64fa5c7cb17d56d7305b6bf"
     },
     {
       "key": "POST /$procs/openAccount",
@@ -256,7 +256,7 @@
       ],
       "requires_principal": true,
       "unanalysed": [],
-      "contract_digest": "fa494cbc5451e82fb9f9f63272b84c31d8dd39c1b342e4726b1dd89816db42f7"
+      "contract_digest": "7595000b2dc6dd15875d30e2b09792a2415504bfc52c536ca4d8c1400719b465"
     },
     {
       "key": "POST /$procs/reconcileRefund",
@@ -270,7 +270,7 @@
       ],
       "requires_principal": true,
       "unanalysed": [],
-      "contract_digest": "a13abe1675434d57d4e63232e493a29876334b50fe985e90ecb069e6c7a6973a"
+      "contract_digest": "b2289a64359fd75ecc022b5ebc25b22aae8785235a264b3b0d409402f2ef9b25"
     },
     {
       "key": "POST /$procs/recordRawUsage",
@@ -314,7 +314,7 @@
       ],
       "requires_principal": true,
       "unanalysed": [],
-      "contract_digest": "83928ae00f699ee59a5727ee31c628d126ec5114ce81ed8944587663fe413fd3"
+      "contract_digest": "1b9a9d6d0f72793325b4d38bf718b7adad95a208622911e5e4720f5c486cc483"
     },
     {
       "key": "POST /$procs/setBudget",

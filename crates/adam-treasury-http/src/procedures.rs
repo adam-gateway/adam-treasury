@@ -15,6 +15,7 @@ use adam_treasury_core::{
     settle_payment, settle_refund,
 };
 use adam_treasury_core::{LedgerError, Refusal, Rule};
+use cratestack::uuid::Uuid;
 use cratestack::{BigInt, CratestackContext, CratestackError};
 
 use crate::errors::{invalid, ledger, payment, settle};
@@ -143,27 +144,45 @@ fn micros(value: BigInt, field: &str) -> Result<Amount, CratestackError> {
     Amount::from_micros(value.get()).map_err(|e| invalid(field, &e))
 }
 
-fn booked(credited: Credited) -> CreditBooked {
-    CreditBooked {
+/// An id the ledger gave as the text of a UUID. Text that is none is a fault of the store: a `500` that names `what`,
+/// never the text.
+fn uuid(text: &str, what: &str) -> Result<Uuid, CratestackError> {
+    Uuid::parse_str(text).map_err(|_| {
+        crate::errors::of_class(
+            adam_treasury_core::ErrorClass::Internal,
+            format!("{what}: the ledger's id is not a UUID"),
+        )
+    })
+}
+
+fn booked(credited: Credited) -> Result<CreditBooked, CratestackError> {
+    Ok(CreditBooked {
         accountId: credited.account.into_string(),
-        transaction: credited.transaction,
+        transaction: uuid(&credited.transaction, "transaction")?,
         replayed: credited.replayed,
         repaidMicros: BigInt::new(credited.repaid.micros()),
         debtAddedMicros: BigInt::new(credited.debt_added.micros()),
-    }
+    })
 }
 
-pub(crate) fn settlement(settled: &Settled) -> Settlement {
+/// The `transaction` of an answer that may have booked nothing.
+fn transaction(credited: Option<&Credited>) -> Result<Option<Uuid>, CratestackError> {
+    credited
+        .map(|c| uuid(&c.transaction, "transaction"))
+        .transpose()
+}
+
+pub(crate) fn settlement(settled: &Settled) -> Result<Settlement, CratestackError> {
     let credited = match settled {
         Settled::Credited(credited) | Settled::Reversed(credited) => Some(credited),
         _ => None,
     };
-    Settlement {
+    Ok(Settlement {
         outcome: settled.as_str().to_owned(),
         accountId: credited.map(|c| c.account.as_str().to_owned()),
-        transaction: credited.map(|c| c.transaction.clone()),
+        transaction: transaction(credited)?,
         replayed: credited.is_some_and(|c| c.replayed),
-    }
+    })
 }
 
 impl<L, P> Procedures<L, P> {
@@ -474,7 +493,7 @@ where
             .credit(&credit)
             .await
             .map_err(|e| ledger(&e))?;
-        Ok(booked(credited))
+        booked(credited)
     }
 
     async fn record_usage(
@@ -603,7 +622,7 @@ where
             .await
             .map_err(|e| ledger(&e))?;
         Ok(PriceListLoaded {
-            version: loaded.version.as_str().to_owned(),
+            version: uuid(loaded.version.as_str(), "version")?,
             effectiveFrom: date_time(loaded.effective_from).ok_or_else(|| {
                 CratestackError::Internal("a version's time is out of range".to_owned())
             })?,
@@ -690,7 +709,7 @@ where
         let settled = settle_payment(&self.0.ledger, provider, &id)
             .await
             .map_err(|e| settle(&e))?;
-        Ok(settlement(&settled))
+        settlement(&settled)
     }
 
     async fn resolve_top_up(
@@ -743,7 +762,7 @@ where
                 .credited
                 .as_ref()
                 .map(|c| c.account.as_str().to_owned()),
-            transaction: resolved.credited.as_ref().map(|c| c.transaction.clone()),
+            transaction: transaction(resolved.credited.as_ref())?,
             replayed: resolved.replayed,
         })
     }
@@ -760,6 +779,57 @@ where
         let settled = settle_refund(&self.0.ledger, provider, &id)
             .await
             .map_err(|e| settle(&e))?;
-        Ok(settlement(&settled))
+        settlement(&settled)
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    fn credited(transaction: &str, micros: i64) -> Credited {
+        Credited {
+            account: AccountId::new("a1").expect("an id"),
+            transaction: transaction.to_owned(),
+            replayed: false,
+            repaid: Amount::from_micros(micros).expect("an amount"),
+            debt_added: Amount::from_micros(-micros).expect("an amount"),
+        }
+    }
+
+    /// The JSON of an answer is what it was when `transaction` was a `String`, at both ends of an amount's range.
+    #[test]
+    fn a_typed_answer_is_the_same_json_as_before() {
+        let id = "0198f3a0-7c1e-7d2a-9b4c-0123456789ab";
+        for micros in [0, 1, -1, 9_007_199_254_740_993, i64::MAX, -i64::MAX] {
+            let answer = booked(credited(id, micros)).expect("an answer");
+            assert_eq!(
+                serde_json::to_string(&answer).expect("json"),
+                format!(
+                    "{{\"accountId\":\"a1\",\"transaction\":\"{id}\",\"replayed\":false,\
+                     \"repaidMicros\":\"{micros}\",\"debtAddedMicros\":\"{}\"}}",
+                    -micros
+                )
+            );
+        }
+        let settled = settlement(&Settled::Credited(credited(id, 1))).expect("an answer");
+        assert_eq!(
+            serde_json::to_value(&settled).expect("json")["transaction"],
+            id
+        );
+    }
+
+    /// A stored id that is no UUID is an internal fault that does not show the text, never a panic.
+    #[test]
+    fn an_id_that_is_no_uuid_is_an_internal_fault() {
+        for error in [
+            booked(credited("SECRET-7", 1)).expect_err("a fault"),
+            settlement(&Settled::Credited(credited("SECRET-7", 1))).expect_err("a fault"),
+        ] {
+            let CratestackError::Internal(message) = error else {
+                panic!("500")
+            };
+            assert_eq!(message, "transaction: the ledger's id is not a UUID");
+        }
     }
 }

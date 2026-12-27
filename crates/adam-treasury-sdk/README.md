@@ -58,6 +58,10 @@ and `get_allowed`'s answer names the `currency` and the `accountId`.
 Amounts are CrateStack `BigInt`s: micro-units (10^-6) of the account's currency, decimal strings on the wire, `i64`
 through `From<BigInt> for i64`. Never floats. The client speaks JSON.
 
+An id the ledger makes (`transaction`, a price list's `version`) is a `Uuid`. On the wire it is the text it was as a
+`String`, so an SDK of 0.19.0 or older reads the same answers. In code, a caller that wants the text writes
+`.to_string()`. An id that the caller or the payment provider chooses is a `String`.
+
 Which role a call needs (`operator`, `producer`, or the owner's own token) is in the API's contract:
 [`docs/api/ops.json`](https://github.com/vaam-apps/adam-treasury/blob/main/docs/api/ops.json).
 
