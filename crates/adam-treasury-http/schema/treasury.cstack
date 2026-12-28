@@ -645,6 +645,23 @@ type TopUpStarted {
 mutation procedure startTopUp(args: TopUpInput): TopUpStarted
   @allow(args.owner == auth().sub || hasRole("operator"))
 
+type PurchaseInput {
+  key             String    @length(min: 1, max: 128)
+  owner           String    @length(min: 1, max: 255)
+  currency        String    @length(min: 1, max: 16)
+  label           String    @length(min: 1, max: 64)
+  amountMicros    BigInt
+  creditMicros    BigInt
+  creditExpiresAt DateTime?
+  successUrl      String    @length(min: 1, max: 2048)
+  cancelUrl       String    @length(min: 1, max: 2048)
+}
+
+// Asks the payment provider for a payment of `amountMicros` that credits the owner's account `creditMicros` once it succeeds,
+// until `creditExpiresAt` if given: a plan whose price is not its credit. Only an operator says what a payment is worth.
+mutation procedure startPurchase(args: PurchaseInput): TopUpStarted
+  @allow(hasRole("operator"))
+
 type ProviderObject {
   id String @length(min: 1, max: 128)
 }

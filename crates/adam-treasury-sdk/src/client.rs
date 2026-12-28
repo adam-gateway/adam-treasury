@@ -264,6 +264,8 @@ impl Client {
         load_price_list,
         /// `startTopUp`: asks the payment provider for a payment and its checkout.
         start_top_up,
+        /// `startPurchase`: asks for a payment of one amount that credits another, until an end (an operator's).
+        start_purchase,
         /// `reconcilePayment`: reads a payment back and books it if it succeeded.
         reconcile_payment,
         /// `resolveTopUp`: closes a mismatched top-up once.

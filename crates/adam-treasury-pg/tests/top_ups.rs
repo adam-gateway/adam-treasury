@@ -240,6 +240,7 @@ async fn a_webhook_and_a_reconcile_pass_settling_one_row_credit_once() {
             to: target.clone(),
             currency: eur(),
             amount: Amount::from_micros(9).unwrap(),
+            credit: None,
         })
         .await
         .unwrap();
@@ -430,6 +431,7 @@ async fn a_webhook_holding_the_row_while_a_top_up_is_expired_ends_credited() {
             },
             currency: eur(),
             amount: Amount::from_micros(9).unwrap(),
+            credit: None,
         })
         .await
         .unwrap();

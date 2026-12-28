@@ -47,7 +47,7 @@ auth:
 
 Before this change, every request in the headers mode was an operator. Now none is, until you list it.
 
-1. Pick the subjects that run operator procedures: opening accounts, granting credit, loading prices, reconciling,
+1. Pick the subjects that run operator procedures: opening accounts, granting credit, loading prices, `startPurchase`, reconciling,
    `listMismatchedTopUps` and `resolveTopUp`.
 2. Put them in `auth.operator_subjects` (the chart's `treasury.auth.operatorSubjects`).
 3. Check that the edge sets the subject header for them, and for no one else.

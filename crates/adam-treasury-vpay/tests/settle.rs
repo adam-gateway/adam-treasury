@@ -44,6 +44,7 @@ async fn start(
             to: asked.to.clone(),
             currency: asked.currency.clone(),
             amount: asked.amount,
+            credit: None,
         })
         .await
         .unwrap();
@@ -167,6 +168,7 @@ async fn a_top_up_to_a_label_the_owner_lacks_is_refused_by_the_ledger() {
             to: asked.to.clone(),
             currency: asked.currency.clone(),
             amount: asked.amount,
+            credit: None,
         })
         .await
         .unwrap_err();

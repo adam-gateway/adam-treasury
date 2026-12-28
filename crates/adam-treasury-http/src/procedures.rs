@@ -10,9 +10,9 @@ use std::sync::Arc;
 use adam_treasury_core::{
     AccountId, AccountLabel, AllowedPolicy, Amount, Budget, BudgetId, BudgetLedger,
     BudgetReference, CreditId, CreditSource, CreditTarget, Credited, CurrencyCode, CurrencyNumber,
-    IdempotencyKey, LabelNumber, LedgerConfig, MemberId, NewAccount, OwnerId, PaymentProvider,
-    PaymentRequest, PaymentTarget, PriceBook, Resolution, ReturnUrls, Settled, TopUp, TopUpLedger,
-    settle_payment, settle_refund,
+    IdempotencyKey, LabelNumber, LedgerConfig, LedgerStore, MemberId, NewAccount, OwnerId,
+    PaymentProvider, PaymentRequest, PaymentTarget, PriceBook, PurchaseCredit, Resolution,
+    ReturnUrls, Settled, TopUp, TopUpLedger, settle_payment, settle_refund,
 };
 use adam_treasury_core::{LedgerError, Refusal, Rule};
 use cratestack::uuid::Uuid;
@@ -189,6 +189,84 @@ impl<L, P> Procedures<L, P> {
     fn provider(&self) -> Result<&P, CratestackError> {
         self.0.provider.as_ref().ok_or_else(|| {
             CratestackError::Unavailable("no payment provider is configured".to_owned())
+        })
+    }
+}
+
+/// The payment `startTopUp` and `startPurchase` ask for, as the arguments name it.
+struct Asked {
+    key: String,
+    owner: String,
+    currency: String,
+    label: String,
+    amount: BigInt,
+    return_to: ReturnUrls,
+}
+
+impl<L, P> Procedures<L, P>
+where
+    L: LedgerStore + TopUpLedger,
+    P: PaymentProvider,
+{
+    /// Asks the provider for the payment and records it with what it credits, before the payer is sent away.
+    async fn start_payment(
+        &self,
+        asked: Asked,
+        credit: Option<PurchaseCredit>,
+    ) -> Result<TopUpStarted, CratestackError> {
+        let provider = self.provider()?;
+        let request = PaymentRequest {
+            idempotency_key: IdempotencyKey::new(asked.key.as_str()).ok_or_else(|| {
+                CratestackError::Validation(
+                    "key: it holds a character a key does not allow".to_owned(),
+                )
+            })?,
+            to: PaymentTarget {
+                owner: owner(&asked.owner)?,
+                label: label(&asked.label)?,
+            },
+            currency: currency(&asked.currency)?,
+            amount: micros(asked.amount, "amountMicros")?,
+            return_to: asked.return_to,
+        };
+        // The account is checked before the provider is asked, so a typo in the owner or the label leaves no payment
+        // intent at the provider. The record below checks it again (in SQL, in the commit that records it).
+        let at = self.0.ledger.now().await.map_err(|e| ledger(&e))?;
+        let balance = self
+            .0
+            .ledger
+            .balance(&request.to.owner, &request.currency, at)
+            .await
+            .map_err(|e| ledger(&e))?;
+        if !balance.accounts.iter().any(|a| a.label == request.to.label) {
+            return Err(ledger(&LedgerError::Refused(Refusal::new(
+                Rule::UnknownAccount,
+            ))));
+        }
+        let created = provider
+            .create_payment(&request)
+            .await
+            .map_err(|e| payment(&e))?;
+        // Recorded before the payer is sent away (ADR 0003, amended 2026-11-28): what the provider reports back is
+        // compared with it. A retry with the same key gets the same payment and records it as a replay. If recording
+        // fails the payer is not sent: the caller retries, and the payment is the same one.
+        self.0
+            .ledger
+            .record_top_up(&TopUp {
+                payment: created.payment.clone(),
+                key: request.idempotency_key.clone(),
+                to: request.to.clone(),
+                currency: request.currency.clone(),
+                amount: request.amount,
+                credit,
+            })
+            .await
+            .map_err(|e| ledger(&e))?;
+        Ok(TopUpStarted {
+            payment: created.payment.into_string(),
+            status: created.status.as_str().to_owned(),
+            checkoutId: created.checkout.id,
+            checkoutUrl: created.checkout.url,
         })
     }
 }
@@ -638,63 +716,61 @@ where
         args: procedures::start_top_up::Args,
         _authorized: procedures::start_top_up::Authorized,
     ) -> Result<procedures::start_top_up::Output, CratestackError> {
-        let provider = self.provider()?;
         let args = args.args;
-        let request = PaymentRequest {
-            idempotency_key: IdempotencyKey::new(args.key.as_str()).ok_or_else(|| {
-                CratestackError::Validation(
-                    "key: it holds a character a key does not allow".to_owned(),
-                )
-            })?,
-            to: PaymentTarget {
-                owner: owner(&args.owner)?,
-                label: label(&args.label)?,
+        self.start_payment(
+            Asked {
+                key: args.key,
+                owner: args.owner,
+                currency: args.currency,
+                label: args.label,
+                amount: args.amountMicros,
+                return_to: ReturnUrls {
+                    success: args.successUrl,
+                    cancel: args.cancelUrl,
+                },
             },
-            currency: currency(&args.currency)?,
-            amount: micros(args.amountMicros, "amountMicros")?,
-            return_to: ReturnUrls {
-                success: args.successUrl,
-                cancel: args.cancelUrl,
-            },
+            None,
+        )
+        .await
+    }
+
+    async fn start_purchase(
+        &self,
+        _db: &Cratestack,
+        _ctx: &CratestackContext,
+        args: procedures::start_purchase::Args,
+        _authorized: procedures::start_purchase::Authorized,
+    ) -> Result<procedures::start_purchase::Output, CratestackError> {
+        let args = args.args;
+        let credit = PurchaseCredit {
+            amount: micros(args.creditMicros, "creditMicros")?,
+            expires_at: args
+                .creditExpiresAt
+                .as_ref()
+                .map(|at| timestamp(at, "creditExpiresAt"))
+                .transpose()?,
         };
-        // The account is checked before the provider is asked, so a typo in the owner or the label leaves no payment
-        // intent at the provider. The record below checks it again (in SQL, in the commit that records it).
-        let at = self.0.ledger.now().await.map_err(|e| ledger(&e))?;
-        let balance = self
-            .0
-            .ledger
-            .balance(&request.to.owner, &request.currency, at)
-            .await
-            .map_err(|e| ledger(&e))?;
-        if !balance.accounts.iter().any(|a| a.label == request.to.label) {
-            return Err(ledger(&LedgerError::Refused(Refusal::new(
-                Rule::UnknownAccount,
-            ))));
+        // The ledger refuses it too, but only once the provider holds a payment.
+        if credit.amount.micros() <= 0 {
+            return Err(CratestackError::Validation(
+                "creditMicros: a purchase credits a positive amount".to_owned(),
+            ));
         }
-        let created = provider
-            .create_payment(&request)
-            .await
-            .map_err(|e| payment(&e))?;
-        // Recorded before the payer is sent away (ADR 0003, amended 2026-11-28): what the provider reports back is
-        // compared with it. A retry with the same key gets the same payment and records it as a replay. If recording
-        // fails the payer is not sent: the caller retries, and the payment is the same one.
-        self.0
-            .ledger
-            .record_top_up(&TopUp {
-                payment: created.payment.clone(),
-                key: request.idempotency_key.clone(),
-                to: request.to.clone(),
-                currency: request.currency.clone(),
-                amount: request.amount,
-            })
-            .await
-            .map_err(|e| ledger(&e))?;
-        Ok(TopUpStarted {
-            payment: created.payment.into_string(),
-            status: created.status.as_str().to_owned(),
-            checkoutId: created.checkout.id,
-            checkoutUrl: created.checkout.url,
-        })
+        self.start_payment(
+            Asked {
+                key: args.key,
+                owner: args.owner,
+                currency: args.currency,
+                label: args.label,
+                amount: args.amountMicros,
+                return_to: ReturnUrls {
+                    success: args.successUrl,
+                    cancel: args.cancelUrl,
+                },
+            },
+            Some(credit),
+        )
+        .await
     }
 
     async fn reconcile_payment(

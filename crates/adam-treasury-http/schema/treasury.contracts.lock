@@ -5724,6 +5724,198 @@
       "transport": "rest",
       "verb": "mutation"
     },
+    "f966f86335e6cd0c2edf421543a845fe45e77c365c15d57a9f9ab19a38297d4a": {
+      "closure": {
+        "enums": [],
+        "models": [],
+        "types": [
+          {
+            "fields": [
+              {
+                "attributes": [],
+                "name": "amountMicros",
+                "ty": {
+                  "arity": "required",
+                  "generic_args": [],
+                  "ident_args": [],
+                  "int_args": [],
+                  "name": "BigInt"
+                }
+              },
+              {
+                "attributes": [],
+                "name": "cancelUrl",
+                "ty": {
+                  "arity": "required",
+                  "generic_args": [],
+                  "ident_args": [],
+                  "int_args": [],
+                  "name": "String"
+                }
+              },
+              {
+                "attributes": [],
+                "name": "creditExpiresAt",
+                "ty": {
+                  "arity": "optional",
+                  "generic_args": [],
+                  "ident_args": [],
+                  "int_args": [],
+                  "name": "DateTime"
+                }
+              },
+              {
+                "attributes": [],
+                "name": "creditMicros",
+                "ty": {
+                  "arity": "required",
+                  "generic_args": [],
+                  "ident_args": [],
+                  "int_args": [],
+                  "name": "BigInt"
+                }
+              },
+              {
+                "attributes": [],
+                "name": "currency",
+                "ty": {
+                  "arity": "required",
+                  "generic_args": [],
+                  "ident_args": [],
+                  "int_args": [],
+                  "name": "String"
+                }
+              },
+              {
+                "attributes": [],
+                "name": "key",
+                "ty": {
+                  "arity": "required",
+                  "generic_args": [],
+                  "ident_args": [],
+                  "int_args": [],
+                  "name": "String"
+                }
+              },
+              {
+                "attributes": [],
+                "name": "label",
+                "ty": {
+                  "arity": "required",
+                  "generic_args": [],
+                  "ident_args": [],
+                  "int_args": [],
+                  "name": "String"
+                }
+              },
+              {
+                "attributes": [],
+                "name": "owner",
+                "ty": {
+                  "arity": "required",
+                  "generic_args": [],
+                  "ident_args": [],
+                  "int_args": [],
+                  "name": "String"
+                }
+              },
+              {
+                "attributes": [],
+                "name": "successUrl",
+                "ty": {
+                  "arity": "required",
+                  "generic_args": [],
+                  "ident_args": [],
+                  "int_args": [],
+                  "name": "String"
+                }
+              }
+            ],
+            "name": "PurchaseInput"
+          },
+          {
+            "fields": [
+              {
+                "attributes": [],
+                "name": "checkoutId",
+                "ty": {
+                  "arity": "required",
+                  "generic_args": [],
+                  "ident_args": [],
+                  "int_args": [],
+                  "name": "String"
+                }
+              },
+              {
+                "attributes": [],
+                "name": "checkoutUrl",
+                "ty": {
+                  "arity": "optional",
+                  "generic_args": [],
+                  "ident_args": [],
+                  "int_args": [],
+                  "name": "String"
+                }
+              },
+              {
+                "attributes": [],
+                "name": "payment",
+                "ty": {
+                  "arity": "required",
+                  "generic_args": [],
+                  "ident_args": [],
+                  "int_args": [],
+                  "name": "String"
+                }
+              },
+              {
+                "attributes": [],
+                "name": "status",
+                "ty": {
+                  "arity": "required",
+                  "generic_args": [],
+                  "ident_args": [],
+                  "int_args": [],
+                  "name": "String"
+                }
+              }
+            ],
+            "name": "TopUpStarted"
+          }
+        ],
+        "views": []
+      },
+      "events": null,
+      "key": "POST /$procs/startPurchase",
+      "kind": "unary",
+      "model": null,
+      "procedure": {
+        "args": [
+          {
+            "name": "args",
+            "ty": {
+              "arity": "required",
+              "generic_args": [],
+              "ident_args": [],
+              "int_args": [],
+              "name": "PurchaseInput"
+            }
+          }
+        ],
+        "attributes": [],
+        "kind": "mutation",
+        "name": "startPurchase",
+        "return_type": {
+          "arity": "required",
+          "generic_args": [],
+          "ident_args": [],
+          "int_args": [],
+          "name": "TopUpStarted"
+        }
+      },
+      "transport": "rest",
+      "verb": "mutation"
+    },
     "fb9de9b7d5c149de35b760844e42167ef55559105aeb43a0e06b6b8e3fefd966": {
       "closure": {
         "enums": [
@@ -6106,6 +6298,39 @@
         "POST /$procs/setBudget": "dd6ce8d49e71b5eea9be6223fe423d64d6ec954a05b203a07f097028fede4218",
         "POST /$procs/setDebtLimit": "ce52473d48e835ecb95b6b87230311fbd886f49461f5f09d270c799998901666",
         "POST /$procs/setMemberCap": "6d53a5ba7a668d1fccb3a09d6620274f5c2a9677024d43bf19994570bd2af590",
+        "POST /$procs/startTopUp": "0634f0385fa6084c534183a32bdeb4aec64890c145244254044435797c920de2"
+      }
+    },
+    {
+      "client_contract": "1ee74feeb05cd7b920133153bdd6b59dcc53565da9ffe3569cce0ca504a09c2c",
+      "locked_at": "2026-12-28",
+      "ops": {
+        "GET /accounts": "bb579d8189bd2146d352887cc8f40549df5e2970aaae71067bbbd37cc505b8ee",
+        "GET /accounts/{id}": "b5acca7c50a203dada5284b8a5c9a83eaa405af998bc521d64be1d98ed0bbbfa",
+        "GET /lots": "25771176cccabd5bea211c41d5df76c07744d85ed30cbb36e9cd86058c8d776a",
+        "GET /lots/{id}": "0a3d073e6279db0fc3da8c6ad1c58fd333632851d36b35612c608c80574f5caa",
+        "GET /usage_outcomes": "90e29abaa7467468fe25a70d9734cb70809e86b28846b1a0f3145e75f87e90e1",
+        "GET /usage_outcomes/{id}": "4dba030c4e4b77a04b9975f6a22b5d6a33cbb09f198ee7ab3bc2eb538ac994ca",
+        "POST /$procs/getAllowed": "20c76b101886e74689f8fabd84c3a9731b96459ef249d9c3f93ff122daa326c5",
+        "POST /$procs/getBalance": "37be8392b8a2578c288d7753d2ef611e664e403588691c45996589e1e9a99bc1",
+        "POST /$procs/getBudgetAllowed": "015cc16abd1937099ccc57ca12d98e747991376d4cd5876a035f738417143e88",
+        "POST /$procs/getBudgetUsage": "a63f3bc4fe7cdcb84434066161809d4155559e6afaa5896da63ff0764c60c036",
+        "POST /$procs/getStatement": "ab7ddfa4409db771a92107e0be2c9d317f926e28f9a659e01558fec27ec81622",
+        "POST /$procs/getUsageSeries": "bcd0a49de7d74d82a607f3ff6ec06dc398da18a6938d584ce3cd447a99867f94",
+        "POST /$procs/grantCredit": "e28e65177c643181848ff4a579ebe1f9524f47f55d192ccc47d0605ed1ad359b",
+        "POST /$procs/listCredits": "5c4ddfaf28017049b8972a6fc1c42f1214b40d7a47935c43469f2a6a3ed51601",
+        "POST /$procs/listMismatchedTopUps": "55ba4e4a19e684e8acd2c93365194cdd94ecb03c2687b452c956fcb9ab27b4db",
+        "POST /$procs/loadPriceList": "353bf1040d49ade5a7074903f2242b9d767bea79f64fa5c7cb17d56d7305b6bf",
+        "POST /$procs/openAccount": "bf3c0d6c6464bd734b701cce21bebe3b75cc974be6f3822d03faf479f60dd862",
+        "POST /$procs/reconcilePayment": "7595000b2dc6dd15875d30e2b09792a2415504bfc52c536ca4d8c1400719b465",
+        "POST /$procs/reconcileRefund": "b2289a64359fd75ecc022b5ebc25b22aae8785235a264b3b0d409402f2ef9b25",
+        "POST /$procs/recordRawUsage": "827eaf2f0923c9ca4f3d5415c53d99e9b107e4317ca32533032310b14374aca8",
+        "POST /$procs/recordUsage": "b7db3df8434dfb309a62cb6431c0706f5eb06c8c8a1d5c15b060d0f76fe334ad",
+        "POST /$procs/resolveTopUp": "1b9a9d6d0f72793325b4d38bf718b7adad95a208622911e5e4720f5c486cc483",
+        "POST /$procs/setBudget": "dd6ce8d49e71b5eea9be6223fe423d64d6ec954a05b203a07f097028fede4218",
+        "POST /$procs/setDebtLimit": "ce52473d48e835ecb95b6b87230311fbd886f49461f5f09d270c799998901666",
+        "POST /$procs/setMemberCap": "6d53a5ba7a668d1fccb3a09d6620274f5c2a9677024d43bf19994570bd2af590",
+        "POST /$procs/startPurchase": "f966f86335e6cd0c2edf421543a845fe45e77c365c15d57a9f9ab19a38297d4a",
         "POST /$procs/startTopUp": "0634f0385fa6084c534183a32bdeb4aec64890c145244254044435797c920de2"
       }
     }

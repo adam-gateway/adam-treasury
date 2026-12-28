@@ -360,6 +360,20 @@
       "contract_digest": "6d53a5ba7a668d1fccb3a09d6620274f5c2a9677024d43bf19994570bd2af590"
     },
     {
+      "key": "POST /$procs/startPurchase",
+      "kind": "procedure",
+      "allow": [
+        "hasRole(\"operator\")"
+      ],
+      "deny": [],
+      "roles": [
+        "operator"
+      ],
+      "requires_principal": true,
+      "unanalysed": [],
+      "contract_digest": "f966f86335e6cd0c2edf421543a845fe45e77c365c15d57a9f9ab19a38297d4a"
+    },
+    {
       "key": "POST /$procs/startTopUp",
       "kind": "procedure",
       "allow": [
