@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.22.0](https://github.com/vaam-apps/adam-treasury/compare/v0.21.0...v0.22.0) (2026-12-28)
+
+
+### Features
+
+* a default cap for an owner's members, and what each spent ([#149](https://github.com/vaam-apps/adam-treasury/issues/149)) ([9aec48a](https://github.com/vaam-apps/adam-treasury/commit/9aec48ad96b23c4523fd011cdf06e83693e1cf7a))
+
 ## [0.21.0](https://github.com/vaam-apps/adam-treasury/compare/v0.20.0...v0.21.0) (2026-12-28)
 
 
