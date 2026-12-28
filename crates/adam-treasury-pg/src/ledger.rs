@@ -1232,13 +1232,20 @@ fn micros_of(duration: Duration) -> i64 {
 impl TopUpLedger for PgLedger {
     #[tracing::instrument(name = "db.query", skip_all, fields(db.system = "postgresql", db.operation = "record_top_up"))]
     async fn record_top_up(&self, top_up: &TopUp) -> Result<bool, LedgerError> {
-        sqlx::query_scalar("SELECT ob_record_top_up($1, $2, $3, $4, $5, $6)")
+        sqlx::query_scalar("SELECT ob_record_top_up($1, $2, $3, $4, $5, $6, $7, $8)")
             .bind(top_up.payment.as_str())
             .bind(top_up.key.as_str())
             .bind(top_up.to.owner.as_str())
             .bind(self.currency_no(&top_up.currency))
             .bind(self.label_no(&top_up.to.label))
             .bind(top_up.amount.micros())
+            .bind(top_up.credit.map(|c| c.amount.micros()))
+            .bind(
+                top_up
+                    .credit
+                    .and_then(|c| c.expires_at)
+                    .map(|at| at.unix_micros()),
+            )
             .fetch_one(&self.pool)
             .await
             .map_err(ledger_error)

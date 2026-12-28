@@ -61,11 +61,12 @@ pub const API_PREFIX: &str = "/v1";
 pub const WEBHOOK_PATH: &str = "/webhooks/payments";
 
 /// The mutation procedures: each needs an `Idempotency-Key` header. Held equal to the schema by a test.
-pub const MUTATIONS: [&str; 12] = [
+pub const MUTATIONS: [&str; 13] = [
     "openAccount",
     "grantCredit",
     "recordUsage",
     "startTopUp",
+    "startPurchase",
     "reconcilePayment",
     "reconcileRefund",
     "resolveTopUp",

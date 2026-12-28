@@ -9,10 +9,13 @@ use std::time::Duration;
 
 use adam_treasury_core::{
     IdempotencyKey, LedgerStore, MismatchField, PaymentStatus, PaymentTarget, PaymentView,
-    ReconcileSettings, Resolution, Rule, TopUp, TopUpLedger, TopUpSettled, UnrecordedTopUps,
+    PurchaseCredit, ReconcileSettings, Resolution, Reversal, ReversalKind, Rule, TopUp,
+    TopUpLedger, TopUpSettled, UnrecordedTopUps,
 };
 
-use crate::fixtures::{credit_id, eur, label, micros, net, open, owner, rule_of, usd};
+use crate::fixtures::{
+    credit_id, eur, label, lots, micros, net, now, open, owner, plus, rule_of, usd,
+};
 
 /// What a store gives the cases: the two ports.
 pub trait TopUpStore: LedgerStore + TopUpLedger + Clone + 'static {}
@@ -30,6 +33,7 @@ fn top_up(payment: &str) -> TopUp {
         },
         currency: eur(),
         amount: micros(AMOUNT),
+        credit: None,
     }
 }
 
@@ -243,6 +247,94 @@ pub async fn a_succeeded_payment_credits_the_recorded_terms_once<S: TopUpStore>(
     }
     assert_eq!(booked, 1, "one booking, the rest replays");
     assert_eq!(net(&store, "o1").await, AMOUNT);
+}
+
+/// A purchase credits what it was recorded to credit, until its end, however the payment is read back; the read-back is still
+/// compared with the amount; other credit terms conflict; and a refund takes back the same share of the credit.
+pub async fn a_purchase_credits_its_own_terms_and_a_refund_takes_back_its_share<S: TopUpStore>(
+    make: impl AsyncFn(UnrecordedTopUps) -> Option<S>,
+) {
+    let Some(store) = make(UnrecordedTopUps::Refuse).await else {
+        return;
+    };
+    ready(&store).await;
+    let end = plus(now(&store).await, 3_600_000_000);
+    let bought = |payment: &str| TopUp {
+        credit: Some(PurchaseCredit {
+            amount: micros(2_000_000),
+            expires_at: Some(end),
+        }),
+        ..top_up(payment)
+    };
+    assert!(!store.record_top_up(&bought("b1")).await.unwrap());
+    assert!(
+        store.record_top_up(&bought("b1")).await.unwrap(),
+        "a replay"
+    );
+    let mut later = bought("b1");
+    later.credit = Some(PurchaseCredit {
+        amount: micros(2_000_000),
+        expires_at: None,
+    });
+    for other in [top_up("b1"), later] {
+        assert_eq!(
+            rule_of(store.record_top_up(&other).await),
+            Rule::TopUpConflict
+        );
+    }
+    let TopUpSettled::Credited(first) = store
+        .settle_top_up(&view("b1", PaymentStatus::Succeeded))
+        .await
+        .unwrap()
+    else {
+        panic!("credited")
+    };
+    assert!(!first.replayed);
+    let TopUpSettled::Credited(again) = store
+        .settle_top_up(&view("b1", PaymentStatus::Succeeded))
+        .await
+        .unwrap()
+    else {
+        panic!("credited")
+    };
+    assert!(again.replayed);
+    let held = lots(&store, "a1").await;
+    assert_eq!(held.len(), 1);
+    assert_eq!(held[0].amount, micros(2_000_000));
+    assert_eq!(held[0].expires_at, Some(end));
+
+    // What the payer paid is compared, never what is credited.
+    store.record_top_up(&bought("b2")).await.unwrap();
+    let mut short = view("b2", PaymentStatus::Succeeded);
+    short.amount = micros(2_000_000);
+    assert_eq!(
+        store.settle_top_up(&short).await.unwrap(),
+        TopUpSettled::Mismatch(MismatchField::Amount)
+    );
+    assert_eq!(net(&store, "o1").await, 2_000_000);
+
+    // Half the price back takes half the credit, once; the rest takes the rest, and nothing more can go.
+    let refund = |id: &str, amount: i64| Reversal {
+        kind: ReversalKind::Refund,
+        id: credit_id(id),
+        payment: credit_id("b1"),
+        amount: micros(amount),
+    };
+    store.reverse(&refund("r1", AMOUNT / 2)).await.unwrap();
+    assert!(
+        store
+            .reverse(&refund("r1", AMOUNT / 2))
+            .await
+            .unwrap()
+            .replayed
+    );
+    assert_eq!(net(&store, "o1").await, 1_000_000);
+    store.reverse(&refund("r2", AMOUNT / 2)).await.unwrap();
+    assert_eq!(net(&store, "o1").await, 0);
+    assert_eq!(
+        rule_of(store.reverse(&refund("r3", 1_000_000)).await),
+        Rule::ReversalCap
+    );
 }
 
 /// A canceled top-up is final: a later success is not credited.

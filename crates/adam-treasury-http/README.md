@@ -25,7 +25,8 @@ the probes.
 | `POST /v1/$procs/setDebtLimit`, `setMemberCap` | `operator` | `ob_set_debt_limit`, `ob_set_member_cap`; no amount removes it |
 | `…/getBudgetAllowed`, `getBudgetUsage`, `setBudget` | `producer`, `operator`; owner: reads | [Budgets](../../docs/ledger.md) |
 | `POST /v1/$procs/loadPriceList` | `operator` | `ob_load_price_list`: a YAML price list (ADR 0004) as a new version, or the one already loaded with that content (`replayed`) |
-| `POST /v1/$procs/startTopUp` | the owner, `operator` | Checks the account exists first (`unknown_account`, nothing is asked of the provider), then asks the payment provider for a payment and its checkout, and records the top-up (owner, label, currency, amount) before answering: what the provider reports back is compared with it. A failure to record is the ledger's error and the caller retries with the same key |
+| `POST /v1/$procs/startTopUp` | the owner, `operator` | Checks the account first (`unknown_account`), then asks the payment provider for a payment and its checkout, and records the top-up (owner, label, currency, amount) before answering, to compare with the provider's report. If recording fails, retry with the same key |
+| `POST /v1/$procs/startPurchase` | `operator` | `startTopUp` that credits `creditMicros` instead, until `creditExpiresAt` if given. A refund takes back its share |
 | `POST /v1/$procs/reconcilePayment`, `reconcileRefund` | `operator` | Reads a payment or a refund back and books it if it succeeded; a payment that differs from its top-up is `409` `read_back_mismatch`, naming the field and no value |
 | `POST /v1/$procs/resolveTopUp` | `operator` | `ob_resolve_top_up` (ANR-1474): closes a mismatched top-up once. `{"payment", "outcome"}`, `outcome` `credit_recorded` (only for a payment the provider reads back as `succeeded`, else `409`; the RECORDED terms are credited through `ob_credit`; refused with `no_recorded_terms`, `422`, for a mismatch no top-up was recorded for) or `dismiss`; answers the outcome, the mismatched field, the credit's account and transaction and `replayed`. The same outcome again is a replay, the other is `409` `resolution_conflict`, a top-up that is not mismatched `409` `top_up_not_mismatched`, an unknown payment `422`. The token's `sub` is kept on the top-up and nowhere else |
 | `POST /webhooks/payments` | the provider, by its signature | Verifies, reads back, books (`ob_credit` or `ob_reverse`) |
@@ -92,8 +93,8 @@ outside the generated router binds the person, by the table `headers::PERSON_FIE
 | `getAllowed` | `owner` and `member` from the two headers |
 | `recordUsage`, `recordRawUsage` | each event's `owner` and `member` from the two headers |
 | `resolveTopUp` | the subject header is required: `401` without it |
-| `listMismatchedTopUps` | nothing: an operator's call, and the filters are in the arguments |
-| `openAccount`, `grantCredit`, `setDebtLimit`, `setMemberCap`, `loadPriceList`, `reconcilePayment`, `reconcileRefund` | nothing: the arguments name the owner |
+| `listMismatchedTopUps` | nothing: the filters are in the arguments |
+| `openAccount`, `grantCredit`, `setDebtLimit`, `setMemberCap`, `loadPriceList`, `startPurchase`, `reconcilePayment`, `reconcileRefund` | nothing: the arguments name the owner |
 
 A field the arguments leave out comes from its header. A field they give must equal the header when the header is sent,
 or the call is `403`. A field named nowhere is `400`, and the message names the field and the header. The models answer every row. Serve this mode only

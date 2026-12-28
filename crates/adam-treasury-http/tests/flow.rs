@@ -586,6 +586,49 @@ async fn a_top_up_through_vpay_credits_once_and_a_refund_reverses_it() {
     .await;
     assert_eq!(credits.body[0]["source"], "payment");
     assert_eq!(credits.body[0]["creditId"], payment.as_str());
+
+    // A purchase: the payer pays one amount and the owner is credited another. Only an operator says so.
+    let purchase = json!({
+        "key": "plan-1", "owner": "o1", "currency": "EUR", "label": "main", "amountMicros": "14310000",
+        "creditMicros": "8000000", "creditExpiresAt": at_offset(3600),
+        "successUrl": "https://shop.example/paid", "cancelUrl": "https://shop.example/cancel"
+    });
+    let own = procedure(
+        &app,
+        "startPurchase",
+        Some(OWNER_1),
+        Some("s1"),
+        purchase.clone(),
+    )
+    .await;
+    assert_eq!(
+        own.status,
+        StatusCode::FORBIDDEN,
+        "an owner names no credit"
+    );
+    let mut nothing = purchase.clone();
+    nothing["creditMicros"] = json!("0");
+    let none = procedure(&app, "startPurchase", Some(OPERATOR), Some("s2"), nothing).await;
+    assert_eq!(none.status, StatusCode::UNPROCESSABLE_ENTITY);
+    let started = procedure(&app, "startPurchase", Some(OPERATOR), Some("s1"), purchase).await;
+    ok(&started);
+    let bought = CreditId::new(started.body["payment"].as_str().unwrap()).unwrap();
+    fixture.pay(&bought).await;
+    ok(&raw(&app, webhook(&fixture.payment_webhook(&bought, now()))).await);
+    let at = ledger.now().await.unwrap();
+    assert_eq!(
+        held(
+            ledger
+                .balance(
+                    &adam_treasury_testkit::fixtures::owner("o1"),
+                    &adam_treasury_testkit::fixtures::eur(),
+                    at
+                )
+                .await
+                .unwrap()
+        ),
+        18_340_000
+    );
 }
 
 fn at_offset(secs: i64) -> String {

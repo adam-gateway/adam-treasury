@@ -16,7 +16,7 @@ use crate::payment::{
 use crate::refusal::LedgerError;
 use crate::settle::{SettleError, Settled, settle_payment};
 use crate::store::Credited;
-use crate::{Amount, Classify, CurrencyCode, ErrorClass};
+use crate::{Amount, Classify, CurrencyCode, ErrorClass, Timestamp};
 
 /// The field a payment read back differs in from the top-up that was recorded. A closed set: it names the field, never
 /// its value, so an error and a metric label hold nothing a caller sent.
@@ -100,6 +100,18 @@ pub struct TopUp {
     pub currency: CurrencyCode,
     /// How much, in micro-units. Positive.
     pub amount: Amount,
+    /// What it credits when that is not its amount: a purchase. `None` credits the amount, with no end.
+    pub credit: Option<PurchaseCredit>,
+}
+
+/// What a purchase credits (ADR 0003, amended 2026-12-28): a payment of one amount that credits another, such as a plan
+/// whose price includes a tax.
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
+pub struct PurchaseCredit {
+    /// How much is credited, in micro-units of the payment's currency. Positive.
+    pub amount: Amount,
+    /// When it stops being drawable, if ever.
+    pub expires_at: Option<Timestamp>,
 }
 
 /// What reading a payment back did to its top-up.

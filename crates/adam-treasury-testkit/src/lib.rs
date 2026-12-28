@@ -133,6 +133,7 @@ macro_rules! top_up_conformance {
             a_payment_that_differs_credits_nothing_and_stays_refused,
             an_unrecorded_payment_follows_the_policy,
             a_succeeded_payment_credits_the_recorded_terms_once,
+            a_purchase_credits_its_own_terms_and_a_refund_takes_back_its_share,
             a_canceled_top_up_is_final,
             claims_respect_the_windows_and_are_disjoint,
             a_late_record_upgrades_an_unrecorded_payment_only_when_the_terms_agree,
