@@ -91,6 +91,22 @@ impl LedgerStore for DownLedger {
     ) -> Result<(), LedgerError> {
         down()
     }
+    async fn set_default_member_cap(
+        &self,
+        _: &OwnerId,
+        _: &CurrencyCode,
+        _: Option<Amount>,
+    ) -> Result<(), LedgerError> {
+        down()
+    }
+    async fn member_usage(
+        &self,
+        _: &OwnerId,
+        _: &CurrencyCode,
+        _: UtcMonth,
+    ) -> Result<Vec<(MemberId, Amount)>, LedgerError> {
+        down()
+    }
     async fn grant_allowance(
         &self,
         _: &AccountId,

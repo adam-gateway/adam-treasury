@@ -915,6 +915,71 @@ pub async fn the_member_cap_is_per_owner_currency_member_and_month<S: LedgerStor
     );
 }
 
+/// An owner's default cap holds for every member with none of their own, and what each spent is read per month.
+pub async fn a_default_cap_holds_for_members_without_one<S: LedgerStore>(store: S) {
+    open(&store, "a1", "o1", eur(), "main").await;
+    pay(&store, "p1", "a1", 10_000).await;
+    let (o1, m1) = (owner("o1"), member("m1"));
+    store
+        .set_default_member_cap(&o1, &eur(), Some(micros(300)))
+        .await
+        .expect("a default");
+    store
+        .set_member_cap(&o1, &eur(), &m1, Some(micros(500)))
+        .await
+        .expect("a cap");
+    let t = now(&store).await;
+    take(
+        &store,
+        &[
+            event("e1", "o1", "m1", 400, t),
+            event("e2", "o1", "m2", 300, t),
+        ],
+    )
+    .await;
+    drain_all(&store, 10).await;
+
+    // A cap of one's own wins, also over a lower default.
+    let own = allowed_at(&store, "o1", "m1", t).await;
+    assert_eq!((own.refused, own.member_cap), (None, Some(micros(500))));
+    let capped = allowed_at(&store, "o1", "m2", t).await;
+    assert_eq!(
+        (capped.refused, capped.member_cap),
+        (Some(NotAllowed::MemberCap), Some(micros(300)))
+    );
+    // A member nobody has heard of yet, too.
+    assert_eq!(
+        allowed_at(&store, "o1", "m3", t).await.member_cap,
+        Some(micros(300))
+    );
+    let usage = store.member_usage(&o1, &eur(), t.utc_month()).await;
+    assert_eq!(
+        usage.expect("usage"),
+        vec![(m1.clone(), micros(400)), (member("m2"), micros(300))]
+    );
+    let next = t.utc_month().end().utc_month();
+    let none = store.member_usage(&o1, &eur(), next).await;
+    assert_eq!(none.expect("no usage"), vec![]);
+    let none = store.member_usage(&o1, &usd(), t.utc_month()).await;
+    assert_eq!(none.expect("no usage"), vec![]);
+
+    // Without their own cap the member has the default again, and without that none.
+    store
+        .set_member_cap(&o1, &eur(), &m1, None)
+        .await
+        .expect("no cap");
+    assert_eq!(
+        allowed_at(&store, "o1", "m1", t).await.refused,
+        Some(NotAllowed::MemberCap)
+    );
+    store
+        .set_default_member_cap(&o1, &eur(), None)
+        .await
+        .expect("no default");
+    let free = allowed_at(&store, "o1", "m2", t).await;
+    assert_eq!((free.refused, free.member_cap), (None, None));
+}
+
 /// An event outside the time window refuses the whole batch, naming it and not the good one; just inside both
 /// edges is accepted. Assumes the default window: seven days and five minutes.
 pub async fn an_event_outside_the_window_refuses_the_batch_naming_it<S: LedgerStore>(store: S) {

@@ -13,7 +13,7 @@ the probes.
 | `GET /v1/lots`, `/v1/lots/{id}` | the owner (through the account), `operator` | The `Lot` model over `ob_lot` |
 | `GET /v1/usage_outcomes`, `/v1/usage_outcomes/{id}` | the owner, `operator` | The `UsageOutcome` model over `ob_event_outcome`, with a raw event's `meter`, `quantity`, `dimensions` and `priceVersion` |
 | `POST /v1/$procs/getBalance` | the owner, `operator` | Each account's drawable credit now, the owner's total, debt and net, its debt limit and whether its debt is past it (`pastLimit`, the view `ob_past_debt_limit`) (`query balanceRows`, over the ledger's read `ob_balance_of`) |
-| `POST /v1/$procs/getAllowed` | the owner, `operator`, `producer` | May a member spend now: refused `debt_limit`, `balance` or `member_cap`, compared as the service's configuration file says (`Services::allowed`; a caller cannot choose it), and the numbers whatever the verdict: `balanceMicros`, `availableMicros`, `debtMicros`, `debtLimitMicros`, `pastLimit`, `memberSpentMicros`, `memberCapMicros`, `memberRemainingMicros`. A caller with a rule of its own reads them and ignores `allowed` and `refused` (`query allowedRow`, over `ob_allowed`). `currency` may be left out: the ledger chooses it (`ob_spend_account`, ADR 0017), and the answer names the `currency` checked and the `accountId` the draw starts from; with no currency and no account, `unknown_account` |
+| `POST /v1/$procs/getAllowed` | the owner, `operator`, `producer` | May a member spend now: refused `debt_limit`, `balance` or `member_cap`, compared as the service's configuration file says (`Services::allowed`; a caller cannot choose it), and the numbers whatever the verdict: `balanceMicros`, `availableMicros`, `debtMicros`, `debtLimitMicros`, `pastLimit`, `memberSpentMicros`, `memberCapMicros`, `memberRemainingMicros`. (`query allowedRow`, over `ob_allowed`). `currency` may be left out: the ledger chooses it (`ob_spend_account`, ADR 0017), and the answer names the `currency` checked and the `accountId` the draw starts from; with no currency and no account, `unknown_account` |
 | `POST /v1/$procs/listCredits` | the owner, `operator` | Every credit on the owner's accounts in a currency (`query creditRows`, SQL) |
 | `POST /v1/$procs/getStatement` | the owner, `operator` | A UTC month: usage per day and meter (the meter is the line's `reference`; null for pre-priced events), credits, reversals, allowances, signed, and a total per kind (`query statementLines`, plain SQL) |
 | `POST /v1/$procs/getUsageSeries` | the owner, `operator` | Applied usage per UTC day between two instants (`query usageDays`, plain SQL) |
@@ -22,8 +22,8 @@ the probes.
 | `POST /v1/$procs/grantCredit` | `operator` | `ob_credit`, a `promotion` or an `adjustment` only; once by source and id |
 | `POST /v1/$procs/recordUsage` | `producer`, `operator` | `ob_intake`, pre-priced events, once by id and day (the body is `intake.rs`'s) |
 | `POST /v1/$procs/recordRawUsage` | `producer`, `operator` | `ob_intake` through `PriceBook::intake_raw`: raw events (a meter, a quantity, dimensions as `{key, value}` pairs, each key once), rated at intake by the version in force at their time |
-| `POST /v1/$procs/setDebtLimit`, `setMemberCap` | `operator` | `ob_set_debt_limit`, `ob_set_member_cap`; no amount removes it |
-| `…/getBudgetAllowed`, `getBudgetUsage`, `setBudget` | `producer`, `operator`; owner: reads | [Budgets](../../docs/ledger.md) |
+| `POST /v1/$procs/setDebtLimit`, `setMemberCap`, `setDefaultMemberCap` | `operator` | `ob_set_debt_limit`, `ob_set_member_cap`, `ob_set_default_member_cap`; no amount removes it |
+| `…/getMemberUsage`, `getBudgetAllowed`, `getBudgetUsage`, `setBudget` | `producer`, `operator`; owner: reads | [Budgets](../../docs/ledger.md) |
 | `POST /v1/$procs/loadPriceList` | `operator` | `ob_load_price_list`: a YAML price list (ADR 0004) as a new version, or the one already loaded with that content (`replayed`) |
 | `POST /v1/$procs/startTopUp` | the owner, `operator` | Checks the account first (`unknown_account`), then asks the payment provider for a payment and its checkout, and records the top-up (owner, label, currency, amount) before answering, to compare with the provider's report. If recording fails, retry with the same key |
 | `POST /v1/$procs/startPurchase` | `operator` | `startTopUp` that credits `creditMicros` instead, until `creditExpiresAt`. A refund takes back its share |
@@ -89,12 +89,12 @@ outside the generated router binds the person, by the table `headers::PERSON_FIE
 
 | Procedures | What the headers do |
 |---|---|
-| `getBalance`, `listCredits`, `getStatement`, `getUsageSeries`, `startTopUp` | `owner` from the owner header |
+| `getBalance`, `getMemberUsage`, `listCredits`, `getStatement`, `getUsageSeries`, `startTopUp` | `owner` from the owner header |
 | `getAllowed` | `owner` and `member` from the two headers |
 | `recordUsage`, `recordRawUsage` | each event's `owner` and `member` from the two headers |
 | `resolveTopUp` | the subject header is required: `401` without it |
 | `listMismatchedTopUps` | nothing: the filters are in the arguments |
-| `openAccount`, `grantCredit`, `setDebtLimit`, `setMemberCap`, `loadPriceList`, `startPurchase`, `reconcilePayment`, `reconcileRefund` | nothing: the arguments name the owner |
+| `openAccount`, `grantCredit`, `setDebtLimit`, `setMemberCap`, `setDefaultMemberCap`, `loadPriceList`, `startPurchase`, `reconcilePayment`, `reconcileRefund` | nothing: the arguments name the owner |
 
 A field the arguments leave out comes from its header. A field they give must equal the header when the header is sent,
 or the call is `403`. A field named nowhere is `400`, and the message names the field and the header. The models answer every row. Serve this mode only

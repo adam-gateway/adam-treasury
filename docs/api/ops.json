@@ -147,6 +147,21 @@
       "contract_digest": "a63f3bc4fe7cdcb84434066161809d4155559e6afaa5896da63ff0764c60c036"
     },
     {
+      "key": "POST /$procs/getMemberUsage",
+      "kind": "procedure",
+      "allow": [
+        "args.owner == auth().sub || hasRole(\"operator\") || hasRole(\"producer\")"
+      ],
+      "deny": [],
+      "roles": [
+        "operator",
+        "producer"
+      ],
+      "requires_principal": true,
+      "unanalysed": [],
+      "contract_digest": "9865a9f5dac898a04d2dc97423f126a3432847ffbd796c3ade9ab8ddb131f317"
+    },
+    {
       "key": "POST /$procs/getStatement",
       "kind": "procedure",
       "allow": [
@@ -344,6 +359,20 @@
       "requires_principal": true,
       "unanalysed": [],
       "contract_digest": "ce52473d48e835ecb95b6b87230311fbd886f49461f5f09d270c799998901666"
+    },
+    {
+      "key": "POST /$procs/setDefaultMemberCap",
+      "kind": "procedure",
+      "allow": [
+        "hasRole(\"operator\")"
+      ],
+      "deny": [],
+      "roles": [
+        "operator"
+      ],
+      "requires_principal": true,
+      "unanalysed": [],
+      "contract_digest": "904dc17d529f791db7670e9ce625b305c0232bfb90d4b3278fc1e1d29636b570"
     },
     {
       "key": "POST /$procs/setMemberCap",

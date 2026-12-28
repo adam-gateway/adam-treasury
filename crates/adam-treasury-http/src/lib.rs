@@ -61,7 +61,7 @@ pub const API_PREFIX: &str = "/v1";
 pub const WEBHOOK_PATH: &str = "/webhooks/payments";
 
 /// The mutation procedures: each needs an `Idempotency-Key` header. Held equal to the schema by a test.
-pub const MUTATIONS: [&str; 13] = [
+pub const MUTATIONS: [&str; 14] = [
     "openAccount",
     "grantCredit",
     "recordUsage",
@@ -73,16 +73,18 @@ pub const MUTATIONS: [&str; 13] = [
     "recordRawUsage",
     "setDebtLimit",
     "setMemberCap",
+    "setDefaultMemberCap",
     "setBudget",
     "loadPriceList",
 ];
 
 /// The read procedures, which need none.
-pub const READS: [&str; 8] = [
+pub const READS: [&str; 9] = [
     "getBalance",
     "getAllowed",
     "getBudgetAllowed",
     "getBudgetUsage",
+    "getMemberUsage",
     "listCredits",
     "getStatement",
     "getUsageSeries",

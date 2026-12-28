@@ -355,6 +355,19 @@ query budgetUsageRows(budget: String, owner: String, currency: String, year: Int
   """)
   @allow(owner == auth().sub || hasRole("operator") || hasRole("producer"))
 
+type MemberUsageRow {
+  member       String
+  amountMicros BigInt
+}
+
+// What each member spent for the owner in a UTC month, most first (`ob_member_usage`): what their caps are held against.
+query memberUsageRows(owner: String, currency: String, year: Int, month: Int): MemberUsageRow[]
+  @@sql("""
+    SELECT u.o_member AS "member", u.o_amount AS "amountMicros"
+    FROM ob_member_usage($1, $2::smallint, $3::integer, $4::integer) u
+  """)
+  @allow(owner == auth().sub || hasRole("operator") || hasRole("producer"))
+
 type OwnerCurrency {
   owner    String @length(min: 1, max: 255)
   currency String @length(min: 1, max: 16)
@@ -408,6 +421,16 @@ type BudgetUsageInput {
 }
 
 procedure getBudgetUsage(args: BudgetUsageInput): BudgetUsageRow[]
+  @allow(args.owner == auth().sub || hasRole("operator") || hasRole("producer"))
+
+type MemberUsageInput {
+  owner    String @length(min: 1, max: 255)
+  currency String @length(min: 1, max: 16)
+  year     Int    @range(min: 1970, max: 9999)
+  month    Int    @range(min: 1, max: 12)
+}
+
+procedure getMemberUsage(args: MemberUsageInput): MemberUsageRow[]
   @allow(args.owner == auth().sub || hasRole("operator") || hasRole("producer"))
 
 procedure listCredits(args: OwnerCurrency): CreditRow[]
@@ -581,8 +604,20 @@ type MemberCapInput {
   capMicros BigInt?
 }
 
-// Sets, or with no `capMicros` removes, a member's monthly cap for an owner in a currency (`ob_set_member_cap`).
+// Sets, or with no `capMicros` removes, a member's monthly cap for an owner in a currency (`ob_set_member_cap`). Without one,
+// the owner's default holds.
 mutation procedure setMemberCap(args: MemberCapInput): Done
+  @allow(hasRole("operator"))
+
+type DefaultMemberCapInput {
+  owner     String  @length(min: 1, max: 255)
+  currency  String  @length(min: 1, max: 16)
+  capMicros BigInt?
+}
+
+// Sets, or with no `capMicros` removes, the monthly cap of every member of an owner who has none of their own in a currency
+// (`ob_set_default_member_cap`). It holds from a new member's first call on.
+mutation procedure setDefaultMemberCap(args: DefaultMemberCapInput): Done
   @allow(hasRole("operator"))
 
 type BudgetInput {

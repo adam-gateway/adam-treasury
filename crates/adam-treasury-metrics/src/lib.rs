@@ -245,12 +245,14 @@ pub const BUCKETS: [f64; 11] = [
 
 /// The database operations a histogram names: a closed set, so a span's `db.operation` maps into it and anything
 /// else is `other`.
-pub const DB_OPERATIONS: [&str; 32] = [
+pub const DB_OPERATIONS: [&str; 34] = [
     "now",
     "configure",
     "open_account",
     "set_debt_limit",
     "set_member_cap",
+    "set_default_member_cap",
+    "member_usage",
     "grant_allowance",
     "credit",
     "reverse",
