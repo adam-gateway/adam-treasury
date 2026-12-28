@@ -379,6 +379,22 @@ where
         db.queries().budget_usage_rows(&args, ctx).await
     }
 
+    async fn get_member_usage(
+        &self,
+        db: &Cratestack,
+        ctx: &CratestackContext,
+        args: procedures::get_member_usage::Args,
+        _authorized: procedures::get_member_usage::Authorized,
+    ) -> Result<procedures::get_member_usage::Output, CratestackError> {
+        let args = queries::member_usage_rows::Args {
+            owner: args.args.owner,
+            currency: self.0.currency_text(&args.args.currency),
+            year: args.args.year,
+            month: args.args.month,
+        };
+        db.queries().member_usage_rows(&args, ctx).await
+    }
+
     async fn list_credits(
         &self,
         db: &Cratestack,
@@ -646,6 +662,23 @@ where
                 &member,
                 cap,
             )
+            .await
+            .map_err(|e| ledger(&e))?;
+        Ok(Done { done: true })
+    }
+
+    async fn set_default_member_cap(
+        &self,
+        _db: &Cratestack,
+        _ctx: &CratestackContext,
+        args: procedures::set_default_member_cap::Args,
+        _authorized: procedures::set_default_member_cap::Authorized,
+    ) -> Result<procedures::set_default_member_cap::Output, CratestackError> {
+        let args = args.args;
+        let cap = args.capMicros.map(|m| micros(m, "capMicros")).transpose()?;
+        self.0
+            .ledger
+            .set_default_member_cap(&owner(&args.owner)?, &currency(&args.currency)?, cap)
             .await
             .map_err(|e| ledger(&e))?;
         Ok(Done { done: true })

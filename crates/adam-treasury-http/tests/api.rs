@@ -101,7 +101,7 @@ async fn every_write_needs_an_idempotency_key() {
 #[tokio::test]
 async fn reads_are_the_owners_own_or_the_operators() {
     let app = plain();
-    let reads: [(&str, Value); 8] = [
+    let reads: [(&str, Value); 9] = [
         ("getBalance", json!({"owner": "o1", "currency": "EUR"})),
         (
             "getAllowed",
@@ -114,6 +114,10 @@ async fn reads_are_the_owners_own_or_the_operators() {
         (
             "getBudgetUsage",
             json!({"budget": "b1", "owner": "o1", "currency": "EUR", "year": 2026, "month": 11}),
+        ),
+        (
+            "getMemberUsage",
+            json!({"owner": "o1", "currency": "EUR", "year": 2026, "month": 11}),
         ),
         ("listCredits", json!({"owner": "o1", "currency": "EUR"})),
         (
@@ -135,7 +139,10 @@ async fn reads_are_the_owners_own_or_the_operators() {
             "{name} as another owner"
         );
         let producer = procedure(&app, name, Some(PRODUCER), None, args.clone()).await;
-        let expected = if matches!(*name, "getAllowed" | "getBudgetAllowed" | "getBudgetUsage") {
+        let expected = if matches!(
+            *name,
+            "getAllowed" | "getBudgetAllowed" | "getBudgetUsage" | "getMemberUsage"
+        ) {
             // A producer may ask whether a member may spend and read its budgets; the ledger is down here.
             StatusCode::SERVICE_UNAVAILABLE
         } else {

@@ -50,6 +50,9 @@ often worth less than one minor unit, so the minor unit is too coarse. An `Amoun
 `getAllowed` answers whether a member may spend now. It refuses on `debt_limit`, `balance` or `member_cap`, compared
 as the service's configuration file says, and it reports the numbers whatever the verdict.
 
+A member's cap is for a UTC month. `setMemberCap` gives one member a cap. `setDefaultMemberCap` gives one to each member
+without their own, from their first call on. `getMemberUsage` answers what each member spent in a month.
+
 ## Who pays for what several members share?
 
 A **budget** lets one owner pay for what several members spend on one thing, such as a shared project

@@ -664,6 +664,30 @@ async fn raw_usage_a_price_list_and_the_operators_settings_through_the_api() {
     ok(&procedure(&app, "setDebtLimit", Some(OPERATOR), Some("l1"), limit).await);
     let cap = json!({"owner": "o1", "currency": "EUR", "member": "m1", "capMicros": "500"});
     ok(&procedure(&app, "setMemberCap", Some(OPERATOR), Some("c1"), cap).await);
+    let default = json!({"owner": "o1", "currency": "EUR", "capMicros": "700"});
+    let as_producer = procedure(
+        &app,
+        "setDefaultMemberCap",
+        Some(PRODUCER),
+        Some("d0"),
+        default.clone(),
+    )
+    .await;
+    assert_eq!(as_producer.status, StatusCode::FORBIDDEN);
+    ok(&procedure(
+        &app,
+        "setDefaultMemberCap",
+        Some(OPERATOR),
+        Some("d1"),
+        default,
+    )
+    .await);
+    for (member, cap) in [("m1", "500"), ("m2", "700")] {
+        let question = json!({"owner": "o1", "currency": "EUR", "member": member});
+        let answer = procedure(&app, "getAllowed", Some(PRODUCER), None, question).await;
+        ok(&answer);
+        assert_eq!(answer.body["memberCapMicros"], cap, "{member}");
+    }
     let unknown = json!({"owner": "nobody", "currency": "EUR", "limitMicros": null});
     let refused = procedure(&app, "setDebtLimit", Some(OPERATOR), Some("l2"), unknown).await;
     assert!(refused.text.contains("unknown_account"), "{}", refused.text);

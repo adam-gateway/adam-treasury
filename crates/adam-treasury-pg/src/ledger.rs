@@ -661,6 +661,42 @@ impl LedgerStore for PgLedger {
         Ok(())
     }
 
+    #[tracing::instrument(name = "db.query", skip_all, fields(db.system = "postgresql", db.operation = "set_default_member_cap"))]
+    async fn set_default_member_cap(
+        &self,
+        owner: &OwnerId,
+        currency: &CurrencyCode,
+        cap: Option<Amount>,
+    ) -> Result<(), LedgerError> {
+        sqlx::query("SELECT ob_set_default_member_cap($1, $2, $3, $4::jsonb)")
+            .bind(owner.as_str())
+            .bind(self.currency_no(currency))
+            .bind(cap.map(Amount::micros))
+            .bind(self.config_arg())
+            .execute(&self.pool)
+            .await
+            .map_err(ledger_error)?;
+        Ok(())
+    }
+
+    #[tracing::instrument(name = "db.query", skip_all, fields(db.system = "postgresql", db.operation = "member_usage"))]
+    async fn member_usage(
+        &self,
+        owner: &OwnerId,
+        currency: &CurrencyCode,
+        month: UtcMonth,
+    ) -> Result<Vec<(MemberId, Amount)>, LedgerError> {
+        let rows = sqlx::query_as("SELECT o_member, o_amount FROM ob_member_usage($1, $2, $3, $4)")
+            .bind(owner.as_str())
+            .bind(self.currency_no(currency))
+            .bind(month.year())
+            .bind(i32::from(month.month()))
+            .fetch_all(&self.pool)
+            .await
+            .map_err(ledger_error)?;
+        spent_by_member(rows)
+    }
+
     #[tracing::instrument(name = "db.query", skip_all, fields(db.system = "postgresql", db.operation = "grant_allowance"))]
     async fn grant_allowance(
         &self,
@@ -1077,15 +1113,19 @@ impl BudgetLedger for PgLedger {
                 .fetch_all(&self.pool)
                 .await
                 .map_err(ledger_error)?;
-        rows.into_iter()
-            .map(|(member, micros)| {
-                Ok((
-                    MemberId::new(member).map_err(|_| corrupt())?,
-                    amount(micros)?,
-                ))
-            })
-            .collect()
+        spent_by_member(rows)
     }
+}
+
+fn spent_by_member(rows: Vec<(String, i64)>) -> Result<Vec<(MemberId, Amount)>, LedgerError> {
+    rows.into_iter()
+        .map(|(member, micros)| {
+            Ok((
+                MemberId::new(member).map_err(|_| corrupt())?,
+                amount(micros)?,
+            ))
+        })
+        .collect()
 }
 
 /// What one retention run did: the days it dropped, how many partitions it failed on, and the first failure.

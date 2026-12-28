@@ -64,6 +64,7 @@ macro_rules! ledger_conformance {
             the_debit_draws_in_the_configured_order,
             allowed_refuses_at_zero_or_below,
             the_member_cap_is_per_owner_currency_member_and_month,
+            a_default_cap_holds_for_members_without_one,
             an_event_outside_the_window_refuses_the_batch_naming_it,
             sums_that_overflow_are_refused_and_a_debt_never_overflows,
             a_repeat_counts_once_and_a_differing_payload_is_refused,

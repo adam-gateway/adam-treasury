@@ -338,7 +338,8 @@ pub trait LedgerStore: Send + Sync {
         limit: Option<Amount>,
     ) -> impl Future<Output = Result<(), LedgerError>> + Send;
 
-    /// Sets, or with `None` removes, a member's monthly cap for an owner in a currency.
+    /// Sets, or with `None` removes, a member's monthly cap for an owner in a currency. Without one, the owner's default holds
+    /// ([`LedgerStore::set_default_member_cap`]).
     fn set_member_cap(
         &self,
         owner: &OwnerId,
@@ -346,6 +347,22 @@ pub trait LedgerStore: Send + Sync {
         member: &MemberId,
         cap: Option<Amount>,
     ) -> impl Future<Output = Result<(), LedgerError>> + Send;
+
+    /// Sets, or with `None` removes, the monthly cap of every member of an owner who has none of their own in a currency.
+    fn set_default_member_cap(
+        &self,
+        owner: &OwnerId,
+        currency: &CurrencyCode,
+        cap: Option<Amount>,
+    ) -> impl Future<Output = Result<(), LedgerError>> + Send;
+
+    /// What each member spent for the owner in `month`, most first: what their caps are held against.
+    fn member_usage(
+        &self,
+        owner: &OwnerId,
+        currency: &CurrencyCode,
+        month: UtcMonth,
+    ) -> impl Future<Output = Result<Vec<(MemberId, Amount)>, LedgerError>> + Send;
 
     /// Grants an account its allowance for `month`, once: a lot spendable during that month only.
     fn grant_allowance(

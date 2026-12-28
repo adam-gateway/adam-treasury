@@ -235,6 +235,8 @@ impl Client {
         get_budget_allowed,
         /// `getBudgetUsage`: what each member spent on a budget in a month.
         get_budget_usage,
+        /// `getMemberUsage`: what each member spent for an owner in a month.
+        get_member_usage,
         /// `listCredits`: an owner's credit lots.
         list_credits,
         /// `getStatement`: a month's statement lines.
@@ -258,6 +260,8 @@ impl Client {
         set_debt_limit,
         /// `setMemberCap`: a member's monthly cap.
         set_member_cap,
+        /// `setDefaultMemberCap`: the monthly cap of every member without one of their own.
+        set_default_member_cap,
         /// `setBudget`: a budget's owner and caps at a revision (ADR 0020).
         set_budget,
         /// `loadPriceList`: loads a YAML price list as a new version.
