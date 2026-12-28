@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.21.0](https://github.com/vaam-apps/adam-treasury/compare/v0.20.0...v0.21.0) (2026-12-28)
+
+
+### Features
+
+* a purchase credits another amount than it takes, until an end ([#147](https://github.com/vaam-apps/adam-treasury/issues/147)) ([419ad6a](https://github.com/vaam-apps/adam-treasury/commit/419ad6aa0d82b8c2ba56db2eed1c144411cd9cf3))
+
 ## [0.20.0](https://github.com/vaam-apps/adam-treasury/compare/v0.19.0...v0.20.0) (2026-12-27)
 
 
