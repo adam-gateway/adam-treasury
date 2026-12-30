@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.22.1](https://github.com/adam-gateway/adam-treasury/compare/v0.22.0...v0.22.1) (2026-12-30)
+
+
+### Continuous Integration
+
+* publish from adam-gateway/adam-treasury ([#154](https://github.com/adam-gateway/adam-treasury/issues/154)) ([a98a0b8](https://github.com/adam-gateway/adam-treasury/commit/a98a0b8cbfce4298c5f6752705abc8937a419798))
+
 ## [0.22.0](https://github.com/vaam-apps/adam-treasury/compare/v0.21.0...v0.22.0) (2026-12-28)
 
 
