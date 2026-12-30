@@ -16,7 +16,7 @@
 //! (`Credential::ClientCredentials`, [`token`]: `client_credentials` with an RS256 `private_key_jwt`). Signing
 //! requests (COSE_Sign1) is not built.
 //!
-//! [ADR 0003]: https://github.com/vaam-apps/adam-treasury/blob/main/docs/architecture/09-architecture-decisions.md
+//! [ADR 0003]: https://github.com/adam-gateway/adam-treasury/blob/main/docs/architecture/09-architecture-decisions.md
 
 use std::fmt;
 use std::path::PathBuf;

@@ -12,11 +12,11 @@ signatures were not verified by hand.
 
 ## Install
 
-Each release publishes the chart, signed, at `oci://ghcr.io/vaam-apps/charts/adam-treasury`, at the release's version.
+Each release publishes the chart, signed, at `oci://ghcr.io/adam-gateway/charts/adam-treasury`, at the release's version.
 Its default image is that release, **by tag and digest**. There is no `latest`.
 
 ```sh
-helm install billing oci://ghcr.io/vaam-apps/charts/adam-treasury --version X.Y.Z \
+helm install billing oci://ghcr.io/adam-gateway/charts/adam-treasury --version X.Y.Z \
   --namespace billing --set treasury.database.existingSecret=billing-db-app
 ```
 
@@ -27,11 +27,11 @@ or `postgresql://…`). `treasury.database.existingSecret` names the Secret (def
 Verify a release's chart and image before trusting them:
 
 ```sh
-cosign verify ghcr.io/vaam-apps/charts/adam-treasury:X.Y.Z \
-  --certificate-identity-regexp '^https://github.com/vaam-apps/adam-treasury/\.github/workflows/release\.yml@refs/tags/v' \
+cosign verify ghcr.io/adam-gateway/charts/adam-treasury:X.Y.Z \
+  --certificate-identity-regexp '^https://github.com/adam-gateway/adam-treasury/\.github/workflows/release\.yml@refs/tags/v' \
   --certificate-oidc-issuer https://token.actions.githubusercontent.com
-cosign verify ghcr.io/vaam-apps/adam-treasury:X.Y.Z \
-  --certificate-identity-regexp '^https://github.com/vaam-apps/adam-treasury/\.github/workflows/release\.yml@refs/tags/v' \
+cosign verify ghcr.io/adam-gateway/adam-treasury:X.Y.Z \
+  --certificate-identity-regexp '^https://github.com/adam-gateway/adam-treasury/\.github/workflows/release\.yml@refs/tags/v' \
   --certificate-oidc-issuer https://token.actions.githubusercontent.com
 ```
 

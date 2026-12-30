@@ -1,4 +1,4 @@
-//! A Rust client for the [adam-treasury](https://github.com/vaam-apps/adam-treasury) API ([ADR 0008]).
+//! A Rust client for the [adam-treasury](https://github.com/adam-gateway/adam-treasury) API ([ADR 0008]).
 //!
 //! The typed calls are **generated** by CrateStack from the API's schema (`schema/treasury.cstack`, a copy of the
 //! server's that a test and CI hold equal): every operation of the API has a call, and every argument and answer is a
@@ -33,7 +33,7 @@
 //! # Ok(()) }
 //! ```
 //!
-//! [ADR 0008]: https://github.com/vaam-apps/adam-treasury/blob/main/docs/architecture/09-architecture-decisions.md
+//! [ADR 0008]: https://github.com/adam-gateway/adam-treasury/blob/main/docs/architecture/09-architecture-decisions.md
 
 mod client;
 mod error;

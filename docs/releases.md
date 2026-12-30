@@ -6,7 +6,7 @@ its changelog. Merging it tags `vX.Y.Z`. The release workflow then builds the im
 
 ## What a release publishes
 
-| Ref | Image `ghcr.io/vaam-apps/adam-treasury` | Chart `oci://ghcr.io/vaam-apps/charts/adam-treasury` |
+| Ref | Image `ghcr.io/adam-gateway/adam-treasury` | Chart `oci://ghcr.io/adam-gateway/charts/adam-treasury` |
 |---|---|---|
 | tag `vX.Y.Z` | `X.Y.Z`, `X.Y` | `X.Y.Z`, whose default image is `X.Y.Z` by tag and digest |
 | push to `main` | `sha-<7>`, `edge` (development only) | none |

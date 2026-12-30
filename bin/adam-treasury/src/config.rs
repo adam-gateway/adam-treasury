@@ -977,7 +977,8 @@ impl Settings {
 }
 
 /// Where a client finds the API's documentation when the file names none: this repository's API contract.
-const DEFAULT_DOC: &str = "https://github.com/vaam-apps/adam-treasury/blob/main/docs/api/README.md";
+const DEFAULT_DOC: &str =
+    "https://github.com/adam-gateway/adam-treasury/blob/main/docs/api/README.md";
 
 /// The catalogue the service serves (ADR 0015). The file's `catalog` block is checked whole. Without one, the service
 /// lists its own API at the origin it listens on: `http://<listen>`, with `localhost` for an unspecified address
