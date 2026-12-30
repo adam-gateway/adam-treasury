@@ -31,7 +31,7 @@ The script installs nothing.
    is never used or changed.
 4. Runs PostgreSQL 19.0 in namespace `billing` (the image and digest of `release-check.yml` and CI) and the database
    Secret.
-5. `helm install` of `oci://ghcr.io/vaam-apps/charts/adam-treasury` at the version: the pulled chart's digest must be the
+5. `helm install` of `oci://ghcr.io/adam-gateway/charts/adam-treasury` at the version: the pulled chart's digest must be the
    resolved one, and the pod must run the resolved image by digest.
 6. Through a port-forward: `/healthz` and `/readyz` answer 200, and an unauthenticated `/v1` call answers 401 (no
    issuer is configured, so every call is refused).

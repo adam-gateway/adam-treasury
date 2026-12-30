@@ -1,8 +1,8 @@
 //! The PostgreSQL store of adam-treasury.
 //!
-//! [ADR 0001](https://github.com/vaam-apps/adam-treasury/blob/main/docs/architecture/09-architecture-decisions.md) makes
+//! [ADR 0001](https://github.com/adam-gateway/adam-treasury/blob/main/docs/architecture/09-architecture-decisions.md) makes
 //! PostgreSQL the queue, the once-only record and the ledger, and
-//! [ADR 0002](https://github.com/vaam-apps/adam-treasury/blob/main/docs/architecture/09-architecture-decisions.md)
+//! [ADR 0002](https://github.com/adam-gateway/adam-treasury/blob/main/docs/architecture/09-architecture-decisions.md)
 //! gives an owner several accounts. Every rule of the ledger is SQL in `migrations/` (agent guide, rule 12);
 //! [`PgLedger`] implements the [`LedgerStore`](adam_treasury_core::LedgerStore) port by calling it, and
 //! [`sqlstate`] maps what it raises. It also implements the [`PriceBook`](adam_treasury_core::PriceBook) port

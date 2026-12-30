@@ -29,7 +29,7 @@
 //! The signature is aws-lc-rs's, through jsonwebtoken's own `aws_lc_rs` backend; only [`ALGORITHMS`] are ever tried.
 //! jsonwebtoken checks the claims. With the feature `test-issuer`, [`test_issuer`] is an issuer on a loopback port for tests.
 //!
-//! [ADR 0003]: https://github.com/vaam-apps/adam-treasury/blob/main/docs/architecture/09-architecture-decisions.md
+//! [ADR 0003]: https://github.com/adam-gateway/adam-treasury/blob/main/docs/architecture/09-architecture-decisions.md
 
 pub mod jwks;
 #[cfg(feature = "test-issuer")]

@@ -7,9 +7,9 @@ type: application
 version: 0.22.0 # x-release-please-version
 appVersion: "0.22.0" # x-release-please-version
 kubeVersion: ">=1.28.0-0"
-home: https://github.com/vaam-apps/adam-treasury
+home: https://github.com/adam-gateway/adam-treasury
 sources:
-  - https://github.com/vaam-apps/adam-treasury
+  - https://github.com/adam-gateway/adam-treasury
 annotations:
   artifacthub.io/license: Apache-2.0
 dependencies:

@@ -1,7 +1,7 @@
 # adam-treasury-sdk
 
-A Rust client for the [adam-treasury](https://github.com/vaam-apps/adam-treasury) usage billing API
-([ADR 0008](https://github.com/vaam-apps/adam-treasury/blob/main/docs/architecture/09-architecture-decisions.md)). Typed
+A Rust client for the [adam-treasury](https://github.com/adam-gateway/adam-treasury) usage billing API
+([ADR 0008](https://github.com/adam-gateway/adam-treasury/blob/main/docs/architecture/09-architecture-decisions.md)). Typed
 calls for every operation of the API, over a client that CrateStack generates from the API's schema, and a thin
 hand-written facade.
 
@@ -52,7 +52,7 @@ match client.open_account(&open, &key).await {
 | `generated` | What CrateStack generates: the argument and answer types (`procedures::<name>::Args` and `Output`, `types::*`), and the raw client |
 
 `get_allowed` and `record_raw_usage` take an optional `currency` (`Option<String>`): `None` lets the service choose it
-([ADR 0017](https://github.com/vaam-apps/adam-treasury/blob/main/docs/architecture/09-architecture-decisions.md)),
+([ADR 0017](https://github.com/adam-gateway/adam-treasury/blob/main/docs/architecture/09-architecture-decisions.md)),
 and `get_allowed`'s answer names the `currency` and the `accountId`.
 
 Amounts are CrateStack `BigInt`s: micro-units (10^-6) of the account's currency, decimal strings on the wire, `i64`
@@ -63,14 +63,14 @@ An id the ledger makes (`transaction`, a price list's `version`) is a `Uuid`. On
 `.to_string()`. An id that the caller or the payment provider chooses is a `String`.
 
 Which role a call needs (`operator`, `producer`, or the owner's own token) is in the API's contract:
-[`docs/api/ops.json`](https://github.com/vaam-apps/adam-treasury/blob/main/docs/api/ops.json).
+[`docs/api/ops.json`](https://github.com/adam-gateway/adam-treasury/blob/main/docs/api/ops.json).
 
 ## Where the code comes from
 
 `schema/treasury.cstack` is a copy of the server's schema. The crate generates the typed client from it when it
 builds (`include_client_schema!` of CrateStack 0.21.2; its CLI has no Rust generator). A test and CI fail when the copy
 differs from `crates/adam-treasury-http/schema/treasury.cstack`. The crate has no server dependency: no axum, no
-sqlx. Its version is the workspace's, and a release publishes it ([ADR 0008](https://github.com/vaam-apps/adam-treasury/blob/main/docs/architecture/09-architecture-decisions.md)).
+sqlx. Its version is the workspace's, and a release publishes it ([ADR 0008](https://github.com/adam-gateway/adam-treasury/blob/main/docs/architecture/09-architecture-decisions.md)).
 
 ## Tests
 

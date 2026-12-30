@@ -1,8 +1,8 @@
 //! Pure types and rules of adam-treasury.
 //!
 //! This crate does no I/O and has no async runtime. It holds the vocabulary of
-//! [ADR 0001](https://github.com/vaam-apps/adam-treasury/blob/main/docs/architecture/09-architecture-decisions.md) and
-//! [ADR 0002](https://github.com/vaam-apps/adam-treasury/blob/main/docs/architecture/09-architecture-decisions.md)
+//! [ADR 0001](https://github.com/adam-gateway/adam-treasury/blob/main/docs/architecture/09-architecture-decisions.md) and
+//! [ADR 0002](https://github.com/adam-gateway/adam-treasury/blob/main/docs/architecture/09-architecture-decisions.md)
 //! that every other crate shares:
 //!
 //! - ids: [`EventId`], [`AccountId`], [`OwnerId`], [`MemberId`], [`CreditId`], and the operator's names

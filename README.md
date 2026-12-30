@@ -11,8 +11,8 @@ broker to run.
 
 | What | Where |
 |---|---|
-| The service image | `ghcr.io/vaam-apps/adam-treasury`, tag `X.Y.Z` |
-| The Helm chart | `oci://ghcr.io/vaam-apps/charts/adam-treasury`; see [its README](deploy/adam-treasury/README.md) |
+| The service image | `ghcr.io/adam-gateway/adam-treasury`, tag `X.Y.Z` |
+| The Helm chart | `oci://ghcr.io/adam-gateway/charts/adam-treasury`; see [its README](deploy/adam-treasury/README.md) |
 | The Rust SDK | [`adam-treasury-sdk` on crates.io](https://crates.io/crates/adam-treasury-sdk) |
 
 There is no `latest`: production runs fixed versions only. To build from source, you need Rust 1.98 or later and

@@ -167,7 +167,7 @@ controllers:
     containers:
       main:
         image:
-          repository: ghcr.io/vaam-apps/adam-treasury
+          repository: ghcr.io/adam-gateway/adam-treasury
           # -- A fixed release, `appVersion` by default. Never `latest` (templates/_validate.tpl refuses it); a
           # floating tag (`edge`, `X.Y`) is refused without a digest.
           tag: "{{ .Chart.AppVersion }}"

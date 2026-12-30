@@ -1,6 +1,6 @@
 name: release
 
-# Publishes the image `ghcr.io/<owner>/<repository>` (ghcr.io/vaam-apps/adam-treasury) and, for a release, the
+# Publishes the image `ghcr.io/<owner>/<repository>` (ghcr.io/adam-gateway/adam-treasury) and, for a release, the
 # Helm chart `oci://ghcr.io/<owner>/charts/adam-treasury` (ADR 0005). The shape is vaam-apps/vpay's
 # (`.github/workflows/release.yml` at master, read 2026-11-27): one build per architecture on a native runner, pushed
 # by digest; one job that assembles the multi-arch index, tags it and signs it; one job that publishes the chart.

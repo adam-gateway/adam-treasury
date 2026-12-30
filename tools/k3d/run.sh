@@ -9,10 +9,10 @@ CLUSTER=adam-treasury-smoke
 CONTEXT="k3d-${CLUSTER}"
 NS=billing
 RELEASE=billing
-IMAGE_REPO=vaam-apps/adam-treasury
-CHART_REPO=vaam-apps/charts/adam-treasury
+IMAGE_REPO=adam-gateway/adam-treasury
+CHART_REPO=adam-gateway/charts/adam-treasury
 COSIGN_OIDC_ISSUER=https://token.actions.githubusercontent.com
-COSIGN_IDENTITY_PREFIX=https://github.com/vaam-apps/adam-treasury/.github/workflows/release.yml@refs/tags/v
+COSIGN_IDENTITY_PREFIX=https://github.com/adam-gateway/adam-treasury/.github/workflows/release.yml@refs/tags/v
 # The same PostgreSQL 19.0 release-check.yml and CI's Test job use, by tag and digest.
 POSTGRES_IMAGE='postgres:19.0@sha256:4ea94de574c17f0372722806c949757050fbb1cd7648410fe45d6bba275cc00e'
 # k3s v1.37.2 (Kubernetes 1.37, the chart's tested minor): the tag is given to k3d, the index digest is checked after
