@@ -1,0 +1,30 @@
+# Runs from a branch, never merged. Copies the packages that are pinned today to the new address, with the same digests,
+# so that a chart value can change its address without a gap. A new package starts private.
+name: Copy packages to adam-gateway
+on:
+  push:
+    branches: [claude-team/copy-packages]
+permissions:
+  contents: read
+  packages: write
+jobs:
+  copy:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - name: Copy
+        env:
+          TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          PAIRS: |
+            vaam-apps/adam-treasury adam-gateway/adam-treasury 0.22.0
+            vaam-apps/charts/adam-treasury adam-gateway/charts/adam-treasury 0.22.0
+        run: |
+          set -euo pipefail
+          printf '%s' "$TOKEN" | skopeo login ghcr.io -u "$GITHUB_ACTOR" --password-stdin
+          while read -r old new tag; do
+            [ -n "$old" ] || continue
+            skopeo copy --all --preserve-digests --retry-times 3 "docker://ghcr.io/$old:$tag" "docker://ghcr.io/$new:$tag"
+            a=$(skopeo inspect --raw "docker://ghcr.io/$old:$tag" | sha256sum); b=$(skopeo inspect --raw "docker://ghcr.io/$new:$tag" | sha256sum)
+            [ "$a" = "$b" ] || { echo "::error::$new:$tag differs"; exit 1; }
+            echo "$new:$tag sha256:${b%% *}" >> "$GITHUB_STEP_SUMMARY"
+          done <<< "$PAIRS"
